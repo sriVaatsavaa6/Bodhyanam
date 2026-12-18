@@ -1,0 +1,18 @@
+# Local environment & Firebase credentials
+.env
+.env.local
+.env.*.local
+js/firebase-config.js
+firestore.rules
+FIREBASE_SETUP.md
+*.bat
+
+# Dependencies & build artifacts
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

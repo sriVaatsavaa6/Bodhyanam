@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard | BODHYANAM</title>
+  <script>(function(){var t=localStorage.getItem("bodhyanam_theme")||(window.matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);})();</script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <main class="main-content">
+    <div class="container">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div>
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.08em;">
+            Consistency &amp; Practice Rankings
+          </div>
+          <h1 style="margin:0.25rem 0 0;font-size:2rem;">Meditation Leaderboard</h1>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2">
+          <select id="series-select" class="form-select" style="width:auto;min-width:240px;font-weight:500;">
+            <option value="overall">Overall Campus Leaderboard</option>
+          </select>
+          <button id="share-my-rank-btn" class="btn btn-primary btn-sm hidden">Share My Rank Card</button>
+        </div>
+      </div>
+
+      <!-- Final-Day Celebration Banner -->
+      <div id="celebration-banner" class="hidden hero-gradient mb-4" style="padding:1.75rem;">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <span class="badge" style="background:rgba(247,247,242,0.16);color:#f7f7f2;border-color:rgba(247,247,242,0.24);">Final-Day Celebration</span>
+            <h2 style="margin:0.65rem 0 0.25rem;font-size:1.55rem;">Congratulations to All Consistent Practitioners</h2>
+            <p class="text-sm" style="color:rgba(247,247,242,0.82);margin:0;max-width:640px;">
+              Bonus streak points have been awarded based on consecutive days attended. Generate your achievement card below to share your milestone.
+            </p>
+          </div>
+          <button id="confetti-again-btn" class="btn btn-amber btn-sm">Celebrate</button>
+        </div>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div id="podium-grid" class="grid grid-3 mb-4"></div>
+
+      <!-- Full Table -->
+      <div class="card" style="overflow:hidden;">
+        <div class="flex items-center justify-between" style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);">
+          <strong id="standings-title">Full Standings (0 Participants)</strong>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Student</th>
+                <th>USN</th>
+                <th>Streak</th>
+                <th>Total XP</th>
+                <th style="text-align:right;">Achievement Card</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/leaderboard.js"></script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,94 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard | BODHYANAM</title>
+  <script>(function(){var t=localStorage.getItem("bodhyanam_theme")||(window.matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);})();</script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <main class="main-content">
+    <div class="container">
+      <div id="welcome-banner" class="hidden hero-gradient mb-4" style="padding:1.5rem 1.75rem;"></div>
+      <div id="preclass-alert" class="hidden mb-4" style="background:var(--sage);color:#f7f7f2;border-radius:0.85rem;padding:1rem 1.25rem;"></div>
+
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div>
+          <h1 id="dash-greeting" style="margin:0;font-size:2rem;">Loading sanctuary...</h1>
+          <p id="dash-sub" class="text-sm text-muted mt-1"></p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button id="enable-push-btn" class="btn btn-outline btn-sm hidden">Enable 5-Min Alerts</button>
+          <a href="leaderboard.html" class="btn btn-primary btn-sm">Leaderboard</a>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-4 mb-4">
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Current Streak</div>
+          <div id="kpi-streak" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;">0 days</div>
+          <div id="kpi-best" class="text-xs text-muted mt-1">Best: 0 days</div>
+        </div>
+
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Total XP</div>
+          <div id="kpi-xp" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;color:var(--sage);">0</div>
+          <div id="kpi-xp-sub" class="text-xs text-muted mt-1">+50 XP per session</div>
+        </div>
+
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Sessions Attended</div>
+          <div id="kpi-attended" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;">0</div>
+          <div id="kpi-registered" class="text-xs text-muted mt-1">0 registered series</div>
+        </div>
+
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Milestones</div>
+          <div id="kpi-badges-count" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;">0</div>
+          <div id="kpi-badges-list" class="flex flex-wrap gap-1 mt-1"></div>
+        </div>
+      </div>
+
+      <!-- Apple Segmented Dashboard Tabs -->
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-3" style="margin-top:2rem;">
+        <div>
+          <h2 style="margin:0;font-size:1.5rem;">Meditation Sessions</h2>
+          <p id="unlock-hint" class="text-sm text-muted mt-1" style="margin-bottom:0;">
+            Register to schedule in Google Calendar. Join links unlock <strong>5 minutes</strong> before start.
+          </p>
+        </div>
+        <div class="apple-segmented-wrap" style="width:auto;max-width:100%;">
+          <div id="student-tabs" role="tablist" aria-label="Student dashboard tabs">
+            <button data-tab="all" role="tab" aria-selected="true" class="active">All Sessions</button>
+            <button data-tab="registered" role="tab" aria-selected="false">My Registered</button>
+            <button data-tab="milestones" role="tab" aria-selected="false">Milestones</button>
+          </div>
+        </div>
+      </div>
+
+      <div data-tab-panel="all">
+        <div id="classes-grid" class="grid grid-2"></div>
+      </div>
+
+      <div data-tab-panel="registered" class="hidden">
+        <div id="registered-grid" class="grid grid-2"></div>
+      </div>
+
+      <div data-tab-panel="milestones" class="hidden">
+        <div id="milestones-grid" class="grid grid-3"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="calendar-modal-root"></div>
+  <script type="module" src="js/pages/dashboard.js"></script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console | BODHYANAM</title>
+  <script>(function(){var t=localStorage.getItem("bodhyanam_theme")||(window.matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);})();</script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+</head>
+<body>
+  <div id="navbar-root"></div>
+
+  <main class="main-content">
+    <div class="container">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div>
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.08em;">
+            Platform Administration &middot; Admin Console
+          </div>
+          <h1 id="admin-greeting" style="margin:0.2rem 0 0;font-size:2rem;">Admin Console</h1>
+        </div>
+        <div class="apple-segmented-wrap" style="width:auto;max-width:100%;">
+          <div id="admin-tabs" role="tablist" aria-label="Admin sections">
+            <button data-tab="overview" role="tab" aria-selected="true" class="active">Overview &amp; Settings</button>
+            <button data-tab="roles" role="tab" aria-selected="false">Admin &amp; Coach Access</button>
+            <button data-tab="users" role="tab" aria-selected="false">Users &amp; Leaderboard</button>
+            <button data-tab="classes" role="tab" aria-selected="false">All Classes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-4 mb-4">
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Total Students</div>
+          <div id="kpi-students" class="font-serif" style="font-size:2.1rem;margin-top:0.3rem;">0</div>
+        </div>
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Authorized Staff</div>
+          <div id="kpi-staff" class="font-serif" style="font-size:2.1rem;margin-top:0.3rem;">0</div>
+        </div>
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Meditation Series</div>
+          <div id="kpi-classes" class="font-serif" style="font-size:2.1rem;margin-top:0.3rem;color:var(--sage);">0</div>
+        </div>
+        <div class="card-sand card-pad">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Top Student Streak</div>
+          <div id="kpi-top-streak" class="font-serif" style="font-size:2.1rem;margin-top:0.3rem;">0d</div>
+        </div>
+      </div>
+
+      <!-- TAB 1: Overview & Settings -->
+      <div id="tab-overview" data-tab-panel="overview" class="grid grid-12">
+        <form id="settings-form" class="col-7 card card-pad">
+          <h2 style="margin:0 0 1rem;font-size:1.3rem;">Gamification &amp; Join Window Settings</h2>
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label class="form-label">Welcome Bonus XP (Registration)</label>
+              <input type="number" id="set-welcome-xp" class="form-input" min="0" value="100" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Daily Attendance Base XP</label>
+              <input type="number" id="set-daily-xp" class="form-input" min="0" value="50" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Final-Day Streak Bonus XP (per day)</label>
+              <input type="number" id="set-bonus-xp" class="form-input" min="0" value="25" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Join Link Unlock Window (Minutes)</label>
+              <input type="number" id="set-unlock-min" class="form-input" min="1" max="30" value="5" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary mt-2">Save Platform Settings</button>
+        </form>
+
+        <div class="col-5 card card-pad">
+          <h2 style="margin:0 0 0.75rem;font-size:1.3rem;">Leaderboard Season Control</h2>
+          <p class="text-sm text-muted">
+            Reset all student XP and current streaks when launching a new semester or mindfulness challenge. Longest streaks and badges remain preserved.
+          </p>
+          <button id="reset-lb-btn" class="btn btn-danger-soft btn-sm mt-2">Reset Season Leaderboard</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: Roles -->
+      <div id="tab-roles" data-tab-panel="roles" class="grid grid-12 hidden">
+        <form id="add-role-form" class="col-5 card card-pad">
+          <h2 style="margin:0 0 0.4rem;font-size:1.3rem;">Authorize Admin or Coach Email</h2>
+          <p class="text-xs text-muted mb-3">Adds an email to Firestore <code class="font-mono">authorized_roles</code> so they can sign in with Google or email.</p>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="role-email-input" class="form-input" required placeholder="coach@gmail.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Role Level</label>
+            <select id="role-type-input" class="form-select">
+              <option value="coach">Coach / Trainer</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Authorize Email in Database</button>
+        </form>
+
+        <div class="col-7 card card-pad">
+          <h2 id="roles-heading" style="margin:0 0 1rem;font-size:1.3rem;">Authorized Emails (0)</h2>
+          <div id="roles-list" style="border:1px solid var(--border);border-radius:0.75rem;overflow:hidden;"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Users -->
+      <div id="tab-users" data-tab-panel="users" class="card card-pad hidden">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <h2 style="margin:0;font-size:1.3rem;">All Registered Users</h2>
+          <input type="text" id="user-search" class="form-input" style="max-width:280px;" placeholder="Search name, USN, or email..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name &amp; Email</th>
+                <th>USN / Mobile</th>
+                <th>Role</th>
+                <th>Streak</th>
+                <th>XP</th>
+                <th style="text-align:right;">Admin Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: Classes (All Coaches — View & Edit Only, No Creation) -->
+      <div id="tab-classes" data-tab-panel="classes" class="card card-pad hidden">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <h2 style="margin:0;font-size:1.3rem;">All Coach Meditation Events</h2>
+            <p class="text-xs text-muted mt-1" style="margin-bottom:0;">View and edit details of events created by any coach. Only coaches can create new events.</p>
+          </div>
+          <div class="flex items-center flex-wrap gap-2">
+            <select id="admin-coach-filter" class="form-select" style="width:auto;min-width:190px;">
+              <option value="all">All Coaches</option>
+            </select>
+            <input type="text" id="admin-class-search" class="form-input" style="max-width:220px;" placeholder="Search events..." />
+          </div>
+        </div>
+        <div id="admin-classes-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Admin Edit Coach Event Modal -->
+  <div id="admin-edit-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 style="margin:0;font-size:1.25rem;">Edit Coach Event Details</h3>
+          <p id="edit-event-coach-meta" class="text-xs text-muted" style="margin:0.2rem 0 0;"></p>
+        </div>
+        <button id="close-admin-edit-btn" type="button" class="btn btn-outline btn-sm">✕</button>
+      </div>
+
+      <form id="admin-edit-event-form">
+        <input type="hidden" id="edit-cls-id" />
+
+        <div class="form-group">
+          <label class="form-label">Event Title</label>
+          <input type="text" id="edit-cls-title" class="form-input" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="edit-cls-desc" class="form-textarea" rows="2"></textarea>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">Schedule Type</label>
+            <select id="edit-cls-type" class="form-select">
+              <option value="once">One-Time Event</option>
+              <option value="daily">Daily Series</option>
+              <option value="custom_weekdays">Custom Weekdays</option>
+              <option value="specific_dates">Specific Dates</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="edit-cls-status" class="form-select">
+              <option value="scheduled">Scheduled (Active)</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input type="date" id="edit-cls-date" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Start Time</label>
+            <input type="time" id="edit-cls-time" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duration (m)</label>
+            <input type="number" id="edit-cls-duration" class="form-input" min="10" max="180" required />
+          </div>
+        </div>
+
+        <div id="edit-total-days-wrap" class="form-group">
+          <label class="form-label">Total Sessions / Days</label>
+          <input type="number" id="edit-cls-days" class="form-input" min="1" max="90" />
+        </div>
+
+        <div id="edit-specific-dates-wrap" class="form-group hidden">
+          <label class="form-label">Specific Dates (comma-separated YYYY-MM-DD)</label>
+          <input type="text" id="edit-cls-specific" class="form-input font-mono" placeholder="2026-12-20, 2026-12-23" />
+        </div>
+
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label class="form-label">Google Meet URL / ID</label>
+            <input type="text" id="edit-cls-meet" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password (Optional)</label>
+            <input type="text" id="edit-cls-pass" class="form-input" placeholder="Leave blank if none" />
+          </div>
+        </div>
+
+        <div class="flex justify-between gap-2 mt-3">
+          <button id="cancel-admin-edit-btn" type="button" class="btn btn-outline">Cancel</button>
+          <button id="save-admin-edit-btn" type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/pages/admin.js"></script>
+</body>
+</html>
+
+
+
