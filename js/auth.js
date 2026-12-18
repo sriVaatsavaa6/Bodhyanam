@@ -1,8 +1,12 @@
 import {
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
+  setPersistence,
+  browserLocalPersistence,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
@@ -56,78 +60,119 @@ export function watchAuth(callback) {
   }
 
   let unsubProfile = null;
-  const unsubAuth = onAuthStateChanged(auth, (user) => {
-    if (unsubProfile) {
-      unsubProfile();
-      unsubProfile = null;
-    }
+  let unsubAuth = () => {};
+  let disposed = false;
 
-    if (!user) {
-      setCachedProfile(null);
-      callback({ user: null, profile: null, loading: false });
-      return;
-    }
-
-    unsubProfile = onSnapshot(
-      doc(db, "users", user.uid),
-      async (snap) => {
-        let profile = snap.exists() ? { uid: user.uid, ...snap.data() } : null;
-        try {
-          const emailLower = (user.email || "").trim().toLowerCase();
-          if (emailLower) {
-            let dbRole = roleLookupCache.get(emailLower);
-            if (dbRole === undefined) {
-              const roleSnap = await getDoc(doc(db, "authorized_roles", emailLower));
-              dbRole = roleSnap.exists()
-                ? String(roleSnap.data().role || "").trim().toLowerCase()
-                : null;
-              roleLookupCache.set(emailLower, dbRole);
-            }
-            if (dbRole === "admin" || dbRole === "coach") {
-              profile = {
-                uid: user.uid,
-                email: emailLower,
-                name: user.displayName || (dbRole === "admin" ? "Platform Admin" : "Meditation Coach"),
-                usn: dbRole.toUpperCase(),
-                mobile: "",
-                xp: 0,
-                currentStreak: 0,
-                longestStreak: 0,
-                totalSessionsAttended: 0,
-                badges: [],
-                status: "active",
-                ...(profile || {}),
-                role: dbRole,
-              };
-            }
-          }
-        } catch {
-          // Keep profile from users collection if authorized_roles check fails
-        }
-        setCachedProfile(profile);
-        callback({ user, profile, loading: false });
-      },
-      () => {
-        callback({ user, profile: null, loading: false });
+  // Wait for Firebase Auth to finish restoring persisted session before firing callbacks
+  const start = async () => {
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      if (typeof auth.authStateReady === "function") {
+        await auth.authStateReady();
       }
-    );
-  });
+      await getRedirectResult(auth).catch(() => {});
+    } catch {
+      // ignore persistence/redirect errors
+    }
+    if (disposed) return;
+
+    unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (unsubProfile) {
+        unsubProfile();
+        unsubProfile = null;
+      }
+
+      if (!user) {
+        setCachedProfile(null);
+        callback({ user: null, profile: null, loading: false });
+        return;
+      }
+
+      unsubProfile = onSnapshot(
+        doc(db, "users", user.uid),
+        async (snap) => {
+          let profile = snap.exists() ? { uid: user.uid, ...snap.data() } : null;
+          try {
+            const emailLower = (user.email || "").trim().toLowerCase();
+            if (emailLower) {
+              let dbRole = roleLookupCache.get(emailLower);
+              if (dbRole === undefined) {
+                const roleSnap = await getDoc(doc(db, "authorized_roles", emailLower));
+                dbRole = roleSnap.exists()
+                  ? String(roleSnap.data().role || "").trim().toLowerCase()
+                  : null;
+                roleLookupCache.set(emailLower, dbRole);
+              }
+              if (dbRole === "admin" || dbRole === "coach") {
+                profile = {
+                  uid: user.uid,
+                  email: emailLower,
+                  name: user.displayName || (dbRole === "admin" ? "Platform Admin" : "Meditation Coach"),
+                  usn: dbRole.toUpperCase(),
+                  mobile: "",
+                  xp: 0,
+                  currentStreak: 0,
+                  longestStreak: 0,
+                  totalSessionsAttended: 0,
+                  badges: [],
+                  status: "active",
+                  ...(profile || {}),
+                  role: dbRole,
+                };
+              }
+            }
+          } catch {
+            // Keep profile from users collection if authorized_roles check fails
+          }
+          setCachedProfile(profile);
+          callback({ user, profile, loading: false });
+        },
+        async () => {
+          try {
+            const fallbackSnap = await getDoc(doc(db, "users", user.uid));
+            const fallbackProfile = fallbackSnap.exists()
+              ? { uid: user.uid, ...fallbackSnap.data() }
+              : null;
+            setCachedProfile(fallbackProfile);
+            callback({ user, profile: fallbackProfile, loading: false });
+          } catch {
+            callback({ user, profile: null, loading: false });
+          }
+        }
+      );
+    });
+  };
+
+  start();
 
   return () => {
+    disposed = true;
     unsubAuth();
     if (unsubProfile) unsubProfile();
   };
 }
 
 export async function signInWithGoogleStudent() {
-  const cred = await signInWithPopup(auth, createGoogleProvider());
+  await setPersistence(auth, browserLocalPersistence);
+  let cred;
+  try {
+    cred = await signInWithPopup(auth, createGoogleProvider());
+  } catch (err) {
+    if (err?.code === "auth/popup-blocked") {
+      await signInWithRedirect(auth, createGoogleProvider());
+      return { needsOnboarding: false, redirected: true };
+    }
+    throw err;
+  }
+
   const userSnap = await getDoc(doc(db, "users", cred.user.uid));
   if (userSnap.exists()) {
-    const data = userSnap.data();
+    const data = { uid: cred.user.uid, ...userSnap.data() };
     if (data.status === "suspended") {
       await signOut(auth);
       throw new Error("Your account has been suspended by an administrator.");
     }
+    setCachedProfile(data);
     return { needsOnboarding: false, user: cred.user, profile: data };
   }
   return { needsOnboarding: true, user: cred.user, profile: null };
@@ -157,6 +202,7 @@ export async function completeGoogleStudentOnboarding({ name, usn, mobile }) {
   };
 
   await setDoc(doc(db, "users", currentUser.uid), newProfile);
+  setCachedProfile(newProfile);
   sessionStorage.setItem("BODHYANAM_welcome_xp", String(settings.welcomeXp));
   return newProfile;
 }
