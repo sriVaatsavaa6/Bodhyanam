@@ -9,7 +9,15 @@ import {
   where,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import { db } from "../firebase-config.js";
-import { escapeHtml, getCachedProfile, getTimeGreeting, renderNavbar, showToast, watchAuth } from "../auth.js";
+import {
+  escapeHtml,
+  getCachedProfile,
+  getTimeGreeting,
+  renderNavbar,
+  showToast,
+  updateOwnProfile,
+  watchAuth,
+} from "../auth.js";
 import { describeSchedule, getClassOccurrences, normalizeMeetLink } from "../schedule-utils.js";
 import { recordAttendance } from "../streak-service.js";
 import { icons } from "../icons.js";
@@ -445,6 +453,51 @@ document.getElementById("coach-classes-list").addEventListener("change", (e) => 
   }
 });
 
+function populateCoachProfileForm(profile) {
+  const cEmail = document.getElementById("coach-prof-email");
+  const cUsn = document.getElementById("coach-prof-usn");
+  const cName = document.getElementById("coach-prof-name");
+  const cMobile = document.getElementById("coach-prof-mobile");
+  if (cEmail) cEmail.value = profile.email || "";
+  if (cUsn) cUsn.value = profile.usn || String(profile.role || "COACH").toUpperCase();
+  if (cName && document.activeElement !== cName) cName.value = profile.name || "";
+  if (cMobile && document.activeElement !== cMobile) cMobile.value = profile.mobile || "";
+}
+
+const coachProfileForm = document.getElementById("coach-profile-form");
+if (coachProfileForm) {
+  coachProfileForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("coach-profile-msg");
+    const btn = document.getElementById("save-coach-profile-btn");
+    msgEl.classList.add("hidden");
+    btn.disabled = true;
+    btn.textContent = "Saving Changes...";
+    try {
+      const updated = await updateOwnProfile({
+        name: document.getElementById("coach-prof-name").value,
+        mobile: document.getElementById("coach-prof-mobile").value,
+      });
+      currentProfile = updated;
+      renderNavbar("navbar-root", updated, "coach");
+      const cg = document.getElementById("coach-greeting");
+      if (cg) cg.textContent = getTimeGreeting(updated.name);
+      populateCoachProfileForm(updated);
+      msgEl.className = "alert alert-success mt-2";
+      msgEl.textContent = "Profile updated successfully.";
+      msgEl.classList.remove("hidden");
+      showToast("Profile details updated.");
+    } catch (err) {
+      msgEl.className = "alert alert-error mt-2";
+      msgEl.textContent = err?.message || "Could not update profile.";
+      msgEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Profile Changes";
+    }
+  });
+}
+
 let unsubClasses = null;
 watchAuth(({ profile, loading }) => {
   if (loading) return;
@@ -456,6 +509,7 @@ watchAuth(({ profile, loading }) => {
   renderNavbar("navbar-root", profile, "coach");
   const cg = document.getElementById("coach-greeting");
   if (cg) cg.textContent = getTimeGreeting(profile.name);
+  populateCoachProfileForm(profile);
 
   // Admin can view & edit coach events in Coach View, but cannot create new events
   const createTabBtn = document.querySelector('#coach-tabs button[data-tab="create"]');

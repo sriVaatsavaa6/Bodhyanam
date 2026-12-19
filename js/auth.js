@@ -9,7 +9,12 @@ import {
   doc,
   getDoc,
   getDocFromServer,
+  getDocs,
   setDoc,
+  updateDoc,
+  collection,
+  query,
+  where,
   onSnapshot,
   waitForPendingWrites,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
@@ -333,6 +338,69 @@ export async function loginWithGoogleRoleGate(requiredRole) {
 export async function loginWithEmailRoleGate(email, password, requiredRole) {
   const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
   await verifyAuthorizedStaffRole(cred.user, requiredRole);
+}
+
+export async function updateOwnProfile({ name, mobile }) {
+  if (!auth || !db) {
+    throw new Error("Firebase is not configured.");
+  }
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error("Please sign in first.");
+  }
+
+  const cleanName = String(name || "").trim();
+  const cleanMobile = String(mobile || "").trim();
+  if (!cleanName) {
+    throw new Error("Full Name cannot be empty.");
+  }
+
+  const userRef = doc(db, "users", currentUser.uid);
+  const existing = await fetchServerUserProfile(currentUser.uid);
+  if (!existing) {
+    throw new Error("Profile not found.");
+  }
+
+  // Strictly update ONLY editable fields; NEVER modify email, usn, role, or uid
+  const updates = {
+    name: cleanName,
+    mobile: cleanMobile,
+  };
+
+  await updateDoc(userRef, updates);
+  await waitForPendingWrites(db);
+
+  const updatedProfile = {
+    ...existing,
+    ...updates,
+    uid: currentUser.uid,
+  };
+  setCachedProfile(updatedProfile);
+
+  // Best-effort name sync across related records so schedules/rosters stay consistent
+  if (cleanName !== existing.name) {
+    try {
+      if (existing.role === "student") {
+        const regSnap = await getDocs(
+          query(collection(db, "registrations"), where("uid", "==", currentUser.uid))
+        );
+        await Promise.all(
+          regSnap.docs.map((d) => updateDoc(d.ref, { studentName: cleanName }))
+        );
+      } else if (existing.role === "coach") {
+        const clsSnap = await getDocs(
+          query(collection(db, "meditation_classes"), where("coachId", "==", currentUser.uid))
+        );
+        await Promise.all(
+          clsSnap.docs.map((d) => updateDoc(d.ref, { coachName: cleanName }))
+        );
+      }
+    } catch {
+      // Non-fatal: primary profile update already succeeded
+    }
+  }
+
+  return updatedProfile;
 }
 
 export async function logoutUser() {

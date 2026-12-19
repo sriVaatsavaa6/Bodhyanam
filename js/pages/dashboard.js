@@ -12,6 +12,7 @@ import {
   getTimeGreeting,
   renderNavbar,
   showToast,
+  updateOwnProfile,
   watchAuth,
 } from "../auth.js";
 import {
@@ -302,6 +303,47 @@ function renderProfileKpis() {
       })
       .join("");
   }
+  // Populate Profile tab form (Name & Mobile editable; Email & USN locked)
+  const pEmail = document.getElementById("prof-email");
+  const pUsn = document.getElementById("prof-usn");
+  const pName = document.getElementById("prof-name");
+  const pMobile = document.getElementById("prof-mobile");
+  if (pEmail) pEmail.value = currentProfile.email || "";
+  if (pUsn) pUsn.value = currentProfile.usn || "";
+  if (pName && document.activeElement !== pName) pName.value = currentProfile.name || "";
+  if (pMobile && document.activeElement !== pMobile) pMobile.value = currentProfile.mobile || "";
+}
+
+const studentProfileForm = document.getElementById("student-profile-form");
+if (studentProfileForm) {
+  studentProfileForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("student-profile-msg");
+    const btn = document.getElementById("save-student-profile-btn");
+    msgEl.classList.add("hidden");
+    btn.disabled = true;
+    btn.textContent = "Saving Changes...";
+    try {
+      const updated = await updateOwnProfile({
+        name: document.getElementById("prof-name").value,
+        mobile: document.getElementById("prof-mobile").value,
+      });
+      currentProfile = updated;
+      renderHeaderAndBell();
+      renderProfileKpis();
+      msgEl.className = "alert alert-success mt-2";
+      msgEl.textContent = "Profile updated successfully.";
+      msgEl.classList.remove("hidden");
+      showToast("Profile details updated.");
+    } catch (err) {
+      msgEl.className = "alert alert-error mt-2";
+      msgEl.textContent = err?.message || "Could not update profile.";
+      msgEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Profile Changes";
+    }
+  });
 }
 
 function buildClassCardsHtml(list, emptyTitle, emptySub) {
@@ -476,7 +518,7 @@ watchAuth(async ({ user, profile, loading }) => {
 
   if (!unsubRegs && db) {
     unsubRegs = onSnapshot(
-      query(collection(db, "registrations"), where("uid", "==", profile.uid)),
+      query(collection(db, "registrations"), where("uid", "==", activeProfile.uid)),
       (snap) => {
         const map = {};
         snap.docs.forEach((d) => {

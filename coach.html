@@ -25,6 +25,7 @@
           <div id="coach-tabs" role="tablist" aria-label="Coach sections">
             <button data-tab="events" role="tab" aria-selected="true" class="active">Managed Events</button>
             <button data-tab="create" role="tab" aria-selected="false">Create / Edit Event</button>
+            <button data-tab="profile" role="tab" aria-selected="false">Profile</button>
           </div>
         </div>
       </div>
@@ -130,6 +131,50 @@
 
             <button id="publish-class-btn" type="submit" class="btn btn-primary btn-full mt-2">
               Publish Meditation Event
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: Profile (Edit Name & Mobile; Email & USN/Role Locked) -->
+      <div data-tab-panel="profile" class="hidden" style="max-width:580px;">
+        <div class="card card-pad">
+          <h2 style="margin:0;font-size:1.35rem;">Edit Coach Profile</h2>
+          <p class="text-xs text-muted mt-1 mb-3">
+            Update your name and mobile number below. Email ID and ID/USN are locked for verification.
+          </p>
+
+          <form id="coach-profile-form">
+            <div class="form-group">
+              <div class="locked-label-row">
+                <label class="form-label" for="coach-prof-email">Email ID</label>
+                <span class="locked-pill">Locked</span>
+              </div>
+              <input type="email" id="coach-prof-email" class="form-input form-input-locked" readonly disabled />
+            </div>
+
+            <div class="form-group">
+              <div class="locked-label-row">
+                <label class="form-label" for="coach-prof-usn">USN / Staff ID</label>
+                <span class="locked-pill">Locked</span>
+              </div>
+              <input type="text" id="coach-prof-usn" class="form-input form-input-locked font-mono" readonly disabled />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="coach-prof-name">Full Name</label>
+              <input type="text" id="coach-prof-name" class="form-input" required placeholder="Your full name" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="coach-prof-mobile">Mobile Number</label>
+              <input type="tel" id="coach-prof-mobile" class="form-input" placeholder="e.g., +91 98765 43210" />
+            </div>
+
+            <div id="coach-profile-msg" class="alert hidden mt-2"></div>
+
+            <button id="save-coach-profile-btn" type="submit" class="btn btn-primary btn-full mt-2">
+              Save Profile Changes
             </button>
           </form>
         </div>
