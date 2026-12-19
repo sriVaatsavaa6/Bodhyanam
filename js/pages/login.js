@@ -23,7 +23,6 @@ btn.addEventListener("click", async () => {
   btn.querySelector("span").textContent = "Connecting to Google...";
   try {
     const res = await signInWithGoogleStudent();
-    if (res.redirected) return;
     if (res.needsOnboarding) {
       window.location.href = "register.html";
     } else if (res.profile?.role === "admin") {

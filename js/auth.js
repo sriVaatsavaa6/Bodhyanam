@@ -1,21 +1,32 @@
 import {
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signInWithEmailAndPassword,
   GoogleAuthProvider,
-  setPersistence,
-  browserLocalPersistence,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-import { doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import {
+  doc,
+  getDoc,
+  getDocFromServer,
+  setDoc,
+  onSnapshot,
+  waitForPendingWrites,
+} from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import { auth, db, isFirebaseConfigured } from "./firebase-config.js";
 import { getPlatformSettings } from "./streak-service.js";
 import { themeToggleHtml, wireThemeToggles } from "./theme.js";
 
 const PROFILE_CACHE_KEY = "bodhyanam_cached_profile";
 const roleLookupCache = new Map();
+let isOnboardingWriteInFlight = false;
+
+export function getUserEmail(user) {
+  if (!user) return "";
+  return String(user.email || user.providerData?.[0]?.email || "")
+    .trim()
+    .toLowerCase();
+}
 
 export function getCachedProfile() {
   try {
@@ -49,8 +60,21 @@ function setCachedProfile(profile) {
 
 function createGoogleProvider() {
   const provider = new GoogleAuthProvider();
+  provider.addScope("email");
+  provider.addScope("profile");
   provider.setCustomParameters({ prompt: "select_account" });
   return provider;
+}
+
+export async function fetchServerUserProfile(uid) {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDocFromServer(doc(db, "users", uid));
+    return snap.exists() ? { uid, ...snap.data() } : null;
+  } catch {
+    const fallback = await getDoc(doc(db, "users", uid));
+    return fallback.exists() ? { uid, ...fallback.data() } : null;
+  }
 }
 
 export function watchAuth(callback) {
@@ -63,16 +87,13 @@ export function watchAuth(callback) {
   let unsubAuth = () => {};
   let disposed = false;
 
-  // Wait for Firebase Auth to finish restoring persisted session before firing callbacks
   const start = async () => {
     try {
-      await setPersistence(auth, browserLocalPersistence);
       if (typeof auth.authStateReady === "function") {
         await auth.authStateReady();
       }
-      await getRedirectResult(auth).catch(() => {});
     } catch {
-      // ignore persistence/redirect errors
+      // ignore
     }
     if (disposed) return;
 
@@ -91,9 +112,15 @@ export function watchAuth(callback) {
       unsubProfile = onSnapshot(
         doc(db, "users", user.uid),
         async (snap) => {
+          // Do NOT fire navigation callbacks on local uncommitted writes while onboarding is saving!
+          // Otherwise register.html navigates away mid-flight and aborts the Firestore write stream.
+          if (isOnboardingWriteInFlight || snap.metadata?.hasPendingWrites) {
+            return;
+          }
+
           let profile = snap.exists() ? { uid: user.uid, ...snap.data() } : null;
           try {
-            const emailLower = (user.email || "").trim().toLowerCase();
+            const emailLower = getUserEmail(user);
             if (emailLower) {
               let dbRole = roleLookupCache.get(emailLower);
               if (dbRole === undefined) {
@@ -107,7 +134,9 @@ export function watchAuth(callback) {
                 profile = {
                   uid: user.uid,
                   email: emailLower,
-                  name: user.displayName || (dbRole === "admin" ? "Platform Admin" : "Meditation Coach"),
+                  name:
+                    user.displayName ||
+                    (dbRole === "admin" ? "Platform Admin" : "Meditation Coach"),
                   usn: dbRole.toUpperCase(),
                   mobile: "",
                   xp: 0,
@@ -129,10 +158,7 @@ export function watchAuth(callback) {
         },
         async () => {
           try {
-            const fallbackSnap = await getDoc(doc(db, "users", user.uid));
-            const fallbackProfile = fallbackSnap.exists()
-              ? { uid: user.uid, ...fallbackSnap.data() }
-              : null;
+            const fallbackProfile = await fetchServerUserProfile(user.uid);
             setCachedProfile(fallbackProfile);
             callback({ user, profile: fallbackProfile, loading: false });
           } catch {
@@ -152,47 +178,74 @@ export function watchAuth(callback) {
   };
 }
 
+/**
+ * IMPORTANT: Call signInWithPopup synchronously with ZERO awaits before it,
+ * preserving the browser's user-gesture activation so popups are never blocked.
+ */
 export async function signInWithGoogleStudent() {
-  await setPersistence(auth, browserLocalPersistence);
+  if (!auth || !db) {
+    throw new Error("Firebase is not configured. Check environment variables.");
+  }
+
   let cred;
   try {
     cred = await signInWithPopup(auth, createGoogleProvider());
   } catch (err) {
     if (err?.code === "auth/popup-blocked") {
-      await signInWithRedirect(auth, createGoogleProvider());
-      return { needsOnboarding: false, redirected: true };
+      throw new Error(
+        "Google Sign-In popup was blocked by your browser. Please allow popups for this site and click Continue with Google again."
+      );
+    }
+    if (err?.code === "auth/unauthorized-domain") {
+      throw new Error(
+        `This domain (${window.location.hostname}) is not authorized in Firebase Console -> Authentication -> Settings -> Authorized domains.`
+      );
     }
     throw err;
   }
 
-  const userSnap = await getDoc(doc(db, "users", cred.user.uid));
-  if (userSnap.exists()) {
-    const data = { uid: cred.user.uid, ...userSnap.data() };
-    if (data.status === "suspended") {
+  const profileData = await fetchServerUserProfile(cred.user.uid);
+  if (profileData) {
+    if (profileData.status === "suspended") {
       await signOut(auth);
       throw new Error("Your account has been suspended by an administrator.");
     }
-    setCachedProfile(data);
-    return { needsOnboarding: false, user: cred.user, profile: data };
+    setCachedProfile(profileData);
+    return { needsOnboarding: false, user: cred.user, profile: profileData };
   }
   return { needsOnboarding: true, user: cred.user, profile: null };
 }
 
 export async function completeGoogleStudentOnboarding({ name, usn, mobile }) {
+  if (!auth || !db) {
+    throw new Error("Firebase is not configured.");
+  }
+  if (typeof auth.authStateReady === "function") {
+    await auth.authStateReady();
+  }
+
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.email) {
-    throw new Error("Please sign in with Google first.");
+  const emailLower = getUserEmail(currentUser);
+  if (!currentUser) {
+    throw new Error("Your Google session expired. Please click Continue with Google again.");
+  }
+
+  const cleanName = String(name || currentUser.displayName || "").trim();
+  const cleanUsn = String(usn || "").trim().toUpperCase();
+  const cleanMobile = String(mobile || "").trim();
+  if (!cleanName || !cleanUsn || !cleanMobile) {
+    throw new Error("Please enter your Full Name, USN, and Mobile Number.");
   }
 
   const settings = await getPlatformSettings();
   const newProfile = {
     uid: currentUser.uid,
-    email: currentUser.email.toLowerCase(),
-    name: name.trim(),
-    usn: usn.trim().toUpperCase(),
-    mobile: mobile.trim(),
+    email: emailLower,
+    name: cleanName,
+    usn: cleanUsn,
+    mobile: cleanMobile,
     role: "student",
-    xp: settings.welcomeXp,
+    xp: Number(settings.welcomeXp) || 100,
     currentStreak: 0,
     longestStreak: 0,
     totalSessionsAttended: 0,
@@ -201,14 +254,28 @@ export async function completeGoogleStudentOnboarding({ name, usn, mobile }) {
     createdAt: new Date().toISOString(),
   };
 
-  await setDoc(doc(db, "users", currentUser.uid), newProfile);
+  isOnboardingWriteInFlight = true;
+  try {
+    const userRef = doc(db, "users", currentUser.uid);
+    await setDoc(userRef, newProfile);
+    await waitForPendingWrites(db);
+
+    // Confirm document is durably stored on Firebase server before navigating away
+    const serverSnap = await getDocFromServer(userRef);
+    if (!serverSnap.exists()) {
+      throw new Error("Account could not be saved to Firestore. Please try again.");
+    }
+  } finally {
+    isOnboardingWriteInFlight = false;
+  }
+
   setCachedProfile(newProfile);
-  sessionStorage.setItem("BODHYANAM_welcome_xp", String(settings.welcomeXp));
+  sessionStorage.setItem("BODHYANAM_welcome_xp", String(newProfile.xp));
   return newProfile;
 }
 
 async function verifyAuthorizedStaffRole(user, requiredRole) {
-  const emailLower = (user.email || "").trim().toLowerCase();
+  const emailLower = getUserEmail(user);
   const roleSnap = await getDoc(doc(db, "authorized_roles", emailLower));
 
   if (!roleSnap.exists()) {
@@ -251,8 +318,10 @@ async function verifyAuthorizedStaffRole(user, requiredRole) {
       status: "active",
       createdAt: new Date().toISOString(),
     });
+    await waitForPendingWrites(db);
   } else if (userSnap.data().role !== authorizedRole) {
     await setDoc(userRef, { role: authorizedRole }, { merge: true });
+    await waitForPendingWrites(db);
   }
 }
 
@@ -304,7 +373,6 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
   const el = document.getElementById(containerId);
   if (!el) return;
 
-  // Use cached profile during initial paint so role tabs never disappear while Firebase reconnects
   const effectiveProfile = profile === null ? getCachedProfile() : profile;
 
   const links = [
@@ -366,7 +434,7 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
       <div id="pp-mobile-drawer" class="mobile-drawer hidden">
         <div class="container mobile-drawer-links">
           ${links.join("")}
-          ${!profile ? `<a href="staff-login.html" class="nav-link">Coach / Admin</a>` : ""}
+          ${!effectiveProfile ? `<a href="staff-login.html" class="nav-link">Coach / Admin</a>` : ""}
         </div>
       </div>
     </header>
@@ -381,21 +449,20 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
     mobileBtn.addEventListener("click", () => mobileDrawer.classList.toggle("hidden"));
   }
 
-  // Smooth Apple-style inter-page glide on navbar link clicks
   el.querySelectorAll(".nav-link, .mobile-drawer-links a").forEach((link) => {
     link.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       const href = link.getAttribute("href");
       if (!href || href.startsWith("#") || href.startsWith("http")) return;
 
-      const currentFile = window.location.pathname.split("/").pop() || "index.html";
-      if (href === currentFile) {
+      const rawCurrent = window.location.pathname.split("/").pop() || "index.html";
+      const normCurrent = rawCurrent.endsWith(".html") ? rawCurrent : `${rawCurrent}.html`;
+      if (href === normCurrent) {
         e.preventDefault();
         return;
       }
 
       e.preventDefault();
-      // Instant tactile active pill shift in navbar
       el.querySelectorAll(".nav-link").forEach((n) => n.classList.remove("active"));
       link.classList.add("active");
 
@@ -412,11 +479,9 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
   });
 }
 
-// Reset leaving state if user navigates via browser Back/Forward cache
 if (typeof window !== "undefined") {
   window.addEventListener("pageshow", () => {
     const mainEl = document.querySelector("main.main-content");
     if (mainEl) mainEl.classList.remove("page-leaving");
   });
 }
-

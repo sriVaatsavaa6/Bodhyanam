@@ -25,6 +25,7 @@ if (menuBtn && mobileDrawer) {
   );
 }
 
+let currentUser = null;
 let currentProfile = null;
 let liveClasses = [];
 
@@ -49,11 +50,23 @@ async function handlePrimaryAction(triggerBtn) {
     window.location.href = target;
     return;
   }
+  if (currentUser && !currentProfile) {
+    window.location.href = "register.html";
+    return;
+  }
 
   if (triggerBtn) triggerBtn.disabled = true;
   try {
-    const { needsOnboarding } = await signInWithGoogleStudent();
-    window.location.href = needsOnboarding ? "register.html" : "dashboard.html";
+    const res = await signInWithGoogleStudent();
+    if (res.needsOnboarding) {
+      window.location.href = "register.html";
+    } else if (res.profile?.role === "admin") {
+      window.location.href = "admin.html";
+    } else if (res.profile?.role === "coach") {
+      window.location.href = "coach.html";
+    } else {
+      window.location.href = "dashboard.html";
+    }
   } catch (err) {
     errBox.textContent = err?.message || "Google Sign-In failed. Please try again.";
     errBox.classList.remove("hidden");
@@ -65,7 +78,8 @@ navPrimaryBtn.addEventListener("click", () => handlePrimaryAction(navPrimaryBtn)
 heroBtn.addEventListener("click", () => handlePrimaryAction(heroBtn));
 ctaBtn.addEventListener("click", () => handlePrimaryAction(ctaBtn));
 
-watchAuth(({ profile }) => {
+watchAuth(({ user, profile }) => {
+  currentUser = user;
   currentProfile = profile;
   if (profile) {
     navPrimaryBtn.textContent =

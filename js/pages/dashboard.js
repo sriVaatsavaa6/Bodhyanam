@@ -5,7 +5,15 @@ import {
   where,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import { db } from "../firebase-config.js";
-import { escapeHtml, getCachedProfile, getTimeGreeting, renderNavbar, showToast, watchAuth } from "../auth.js";
+import {
+  escapeHtml,
+  fetchServerUserProfile,
+  getCachedProfile,
+  getTimeGreeting,
+  renderNavbar,
+  showToast,
+  watchAuth,
+} from "../auth.js";
 import {
   DEFAULT_PLATFORM_SETTINGS,
   getPlatformSettings,
@@ -429,12 +437,17 @@ watchAuth(async ({ user, profile, loading }) => {
     window.location.href = "login.html";
     return;
   }
-  if (!profile) {
-    window.location.href = "register.html";
-    return;
+  let activeProfile = profile;
+  if (!activeProfile) {
+    // Verify directly against Firebase server before bouncing to register.html
+    activeProfile = await fetchServerUserProfile(user.uid);
+    if (!activeProfile) {
+      window.location.href = "register.html";
+      return;
+    }
   }
 
-  currentProfile = profile;
+  currentProfile = activeProfile;
   settings = await getPlatformSettings();
   renderHeaderAndBell();
   renderWelcomeBanner();
