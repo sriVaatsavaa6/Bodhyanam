@@ -43,12 +43,21 @@ if (cachedCoach) {
   if (cachedCoach.role === "admin") {
     const createTabBtn = document.querySelector('#coach-tabs button[data-tab="create"]');
     if (createTabBtn) {
-      createTabBtn.textContent = "Edit Event";
+      const lbl = createTabBtn.querySelector("span") || createTabBtn;
+      lbl.textContent = "Edit Event";
       createTabBtn.classList.add("hidden");
     }
+    const quickNewBtn = document.getElementById("coach-quick-new-btn");
+    if (quickNewBtn) quickNewBtn.classList.add("hidden");
   }
 }
 const coachTabs = initAppleTabs({ containerId: "coach-tabs", defaultTab: "events" });
+const quickNewEventBtn = document.getElementById("coach-quick-new-btn");
+if (quickNewEventBtn) {
+  quickNewEventBtn.addEventListener("click", () => {
+    coachTabs.setTab("create");
+  });
+}
 
 const todayStr = new Date().toISOString().slice(0, 10);
 const scheduleTypeSelect = document.getElementById("cls-schedule-type");
@@ -294,6 +303,15 @@ function watchRoster(classId) {
 
 function renderClasses() {
   document.getElementById("coach-classes-heading").textContent = `Managed Events (${classes.length})`;
+  const kpiTotal = document.getElementById("coach-kpi-total");
+  const kpiRecurring = document.getElementById("coach-kpi-recurring");
+  const kpiActive = document.getElementById("coach-kpi-active");
+  if (kpiTotal) kpiTotal.textContent = String(classes.length);
+  if (kpiRecurring) kpiRecurring.textContent = String(classes.filter((c) => c.isRecurring).length);
+  if (kpiActive) kpiActive.textContent = String(classes.filter((c) => c.status !== "cancelled" && c.status !== "completed").length);
+  const quickNewBtn = document.getElementById("coach-quick-new-btn");
+  if (quickNewBtn && currentProfile?.role === "admin") quickNewBtn.classList.add("hidden");
+
   const container = document.getElementById("coach-classes-list");
   if (classes.length === 0) {
     container.innerHTML =
@@ -354,9 +372,9 @@ function renderClasses() {
             </div>
           </div>
 
-          <button data-action="toggle-roster" data-id="${cls.id}" class="btn btn-outline btn-full btn-sm mt-3" style="justify-content:space-between;">
-            <span class="flex items-center gap-2">${icons.users(15)} Manage Registered Students &amp; Attendance</span>
-            <span>${isExp ? icons.chevronUp(15) : icons.chevronDown(15)}</span>
+          <button data-action="toggle-roster" data-id="${cls.id}" class="btn btn-outline btn-full btn-sm mt-3" style="justify-content:space-between;text-align:left;white-space:normal;line-height:1.3;">
+            <span class="flex items-center gap-2" style="min-width:0;">${icons.users(15)} <span>Manage Registered Students &amp; Attendance</span></span>
+            <span style="flex-shrink:0;">${isExp ? icons.chevronUp(15) : icons.chevronDown(15)}</span>
           </button>
 
           ${
@@ -380,8 +398,8 @@ function renderClasses() {
                         .map((r) => {
                           const present = (r.attendedDays || []).includes(selectedDay);
                           return `
-                          <div class="flex items-center justify-between gap-2 text-xs" style="padding:0.65rem 0.85rem;border-bottom:1px solid var(--border);background:var(--surface);">
-                            <div>
+                          <div class="flex items-center justify-between flex-wrap gap-2 text-xs" style="padding:0.65rem 0.85rem;border-bottom:1px solid var(--border);background:var(--surface);">
+                            <div style="min-width:0;">
                               <strong>${escapeHtml(r.studentName)}</strong> <span class="font-mono text-muted">(${escapeHtml(r.studentUsn)})</span>
                               <div class="text-muted">Attended: ${(r.attendedDays || []).length}/${cls.totalDays || 1} sessions</div>
                             </div>
@@ -514,11 +532,12 @@ watchAuth(({ profile, loading }) => {
   // Admin can view & edit coach events in Coach View, but cannot create new events
   const createTabBtn = document.querySelector('#coach-tabs button[data-tab="create"]');
   if (createTabBtn) {
+    const lbl = createTabBtn.querySelector("span") || createTabBtn;
     if (profile.role === "admin") {
-      createTabBtn.textContent = "Edit Event";
+      lbl.textContent = "Edit Event";
       createTabBtn.classList.add("hidden");
     } else {
-      createTabBtn.textContent = "Create / Edit Event";
+      lbl.textContent = "Create / Edit Event";
       createTabBtn.classList.remove("hidden");
     }
     coachTabs.reposition();

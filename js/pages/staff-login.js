@@ -17,6 +17,11 @@ const submitBtn = document.getElementById("staff-submit-btn");
 const subText = document.getElementById("staff-sub");
 const coachTab = document.getElementById("role-btn-coach");
 const adminTab = document.getElementById("role-btn-admin");
+const coachImg = document.getElementById("staff-img-coach");
+const adminImg = document.getElementById("staff-img-admin");
+const visualBadge = document.getElementById("staff-visual-badge");
+const visualTitle = document.getElementById("staff-visual-title");
+const visualDesc = document.getElementById("staff-visual-desc");
 
 function applyRoleUi(role) {
   selectedRole = role;
@@ -26,6 +31,20 @@ function applyRoleUi(role) {
   adminTab.classList.toggle("active", isAdmin);
   adminTab.setAttribute("aria-selected", String(isAdmin));
 
+  if (coachImg) coachImg.classList.toggle("is-active", !isAdmin);
+  if (adminImg) adminImg.classList.toggle("is-active", isAdmin);
+  if (visualBadge) visualBadge.textContent = isAdmin ? "Admin Console" : "Coach Studio";
+  if (visualTitle) {
+    visualTitle.textContent = isAdmin
+      ? "Platform oversight with effortless clarity."
+      : "Guide live sessions with calm precision.";
+  }
+  if (visualDesc) {
+    visualDesc.textContent = isAdmin
+      ? "Manage authorized staff, oversee coach schedules, configure XP rules, and monitor campus leaderboards."
+      : "Schedule one-time or recurring Google Meet classes, verify attendance, and inspire student streaks.";
+  }
+
   subText.textContent = isAdmin
     ? "Sign in with an authorized Administrator email to access full platform controls."
     : "Sign in with an authorized Coach email to schedule meditation classes and manage attendance.";
@@ -33,7 +52,7 @@ function applyRoleUi(role) {
     ? "Continue with Google as Admin"
     : "Continue with Google as Coach";
   emailLabel.textContent = isAdmin ? "Admin Email" : "Coach Email";
-  emailInput.placeholder = isAdmin ? "admin.demo@bodhyanam.app" : "coach@bodhyanam.app";
+  emailInput.placeholder = isAdmin ? "admin@divinepeace.app" : "coach@divinepeace.app";
   submitBtn.textContent = isAdmin ? "Sign In to Admin Console" : "Sign In to Coach Studio";
   errBox.classList.add("hidden");
 }

@@ -1,138 +1,242 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Dashboard | BODHYANAM</title>
-  <script>(function(){var t=localStorage.getItem("bodhyanam_theme")||(window.matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);})();</script>
+  <title>Student Dashboard | Divine Peace</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/divine-peace-logo.png" />
+  <script>(function(){try{var h=new Date().getHours();var autoDp=h>=5&&h<=11?"morning":h>=12&&h<=16?"afternoon":h>=17&&h<=20?"evening":"night";var dpMode=localStorage.getItem("bodhyanam_daypart_mode")||"auto";var dp=(dpMode==="morning"||dpMode==="afternoon"||dpMode==="evening"||dpMode==="night")?dpMode:autoDp;var tMode=localStorage.getItem("bodhyanam_theme_mode")||"auto";var t=(tMode==="light"||tMode==="dark")?tMode:(dp==="morning"||dp==="afternoon"?"light":"dark");var d=document.documentElement;d.setAttribute("data-theme",t);d.setAttribute("data-daypart",dp);}catch(e){}})();</script>
   <link rel="stylesheet" href="css/styles.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
 </head>
 <body>
   <div id="navbar-root"></div>
 
   <main class="main-content">
     <div class="container">
-      <div id="welcome-banner" class="hidden hero-gradient mb-4" style="padding:1.5rem 1.75rem;"></div>
-      <div id="preclass-alert" class="hidden mb-4" style="background:var(--sage);color:#f7f7f2;border-radius:0.85rem;padding:1rem 1.25rem;"></div>
-
-      <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
-        <div>
-          <h1 id="dash-greeting" style="margin:0;font-size:2rem;">Loading sanctuary...</h1>
-          <p id="dash-sub" class="text-sm text-muted mt-1"></p>
-        </div>
-        <div class="flex gap-2 flex-wrap">
-          <button id="enable-push-btn" class="btn btn-outline btn-sm hidden">Enable 5-Min Alerts</button>
-          <a href="leaderboard.html" class="btn btn-primary btn-sm">Leaderboard</a>
-        </div>
-      </div>
-
-      <!-- KPI Cards -->
-      <div class="grid grid-4 mb-4">
-        <div class="card-sand card-pad">
-          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Current Streak</div>
-          <div id="kpi-streak" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;">0 days</div>
-          <div id="kpi-best" class="text-xs text-muted mt-1">Best: 0 days</div>
-        </div>
-
-        <div class="card-sand card-pad">
-          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Total XP</div>
-          <div id="kpi-xp" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;color:var(--sage);">0</div>
-          <div id="kpi-xp-sub" class="text-xs text-muted mt-1">+50 XP per session</div>
-        </div>
-
-        <div class="card-sand card-pad">
-          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Sessions Attended</div>
-          <div id="kpi-attended" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;">0</div>
-          <div id="kpi-registered" class="text-xs text-muted mt-1">0 registered series</div>
-        </div>
-
-        <div class="card-sand card-pad">
-          <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Milestones</div>
-          <div id="kpi-badges-count" class="font-serif" style="font-size:2.1rem;margin-top:0.35rem;">0</div>
-          <div id="kpi-badges-list" class="flex flex-wrap gap-1 mt-1"></div>
-        </div>
-      </div>
-
-      <!-- Apple Segmented Dashboard Tabs -->
-      <div class="flex items-center justify-between flex-wrap gap-3 mb-3" style="margin-top:2rem;">
-        <div>
-          <h2 style="margin:0;font-size:1.5rem;">Meditation Sessions</h2>
-          <p id="unlock-hint" class="text-sm text-muted mt-1" style="margin-bottom:0;">
-            Register to schedule in Google Calendar. Join links unlock <strong>5 minutes</strong> before start.
-          </p>
-        </div>
-        <div class="apple-segmented-wrap" style="width:auto;max-width:100%;">
-          <div id="student-tabs" role="tablist" aria-label="Student dashboard tabs">
-            <button data-tab="all" role="tab" aria-selected="true" class="active">All Sessions</button>
-            <button data-tab="registered" role="tab" aria-selected="false">My Registered</button>
-            <button data-tab="milestones" role="tab" aria-selected="false">Milestones</button>
-            <button data-tab="profile" role="tab" aria-selected="false">Profile</button>
+      <div class="mnc-shell">
+        <!-- Persistent MNC Sidebar -->
+        <aside class="mnc-sidebar" aria-label="Student workspace navigation">
+          <div class="mnc-workspace-badge">
+            <div class="mnc-workspace-icon role-student">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c4.5 0 8-3.2 8-7.5-2.6.2-5 1.4-6.5 3.4"/><path d="M12 20c-4.5 0-8-3.2-8-7.5 2.6.2 5 1.4 6.5 3.4"/><path d="M12 20c2.2-3 3.2-6.5 0-12-3.2 5.5-2.2 9 0 12z"/></svg>
+            </div>
+            <div>
+              <div class="font-display font-bold text-sm" style="line-height:1.2;">Student Hub</div>
+              <div class="text-xs text-muted">Daily Practice</div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div data-tab-panel="all">
-        <div id="classes-grid" class="grid grid-2"></div>
-      </div>
+          <div>
+            <div class="mnc-nav-label">Workspace</div>
+            <div id="student-tabs" class="mnc-sidebar-nav" role="tablist" aria-label="Student dashboard tabs">
+              <button data-tab="all" role="tab" aria-selected="true" class="active">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>All Sessions</span>
+              </button>
+              <button data-tab="registered" role="tab" aria-selected="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                <span>My Registered</span>
+              </button>
+              <button data-tab="milestones" role="tab" aria-selected="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span>Milestones</span>
+              </button>
+              <button data-tab="profile" role="tab" aria-selected="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+                <span>Profile Settings</span>
+              </button>
+            </div>
+          </div>
 
-      <div data-tab-panel="registered" class="hidden">
-        <div id="registered-grid" class="grid grid-2"></div>
-      </div>
+          <div class="mnc-sidebar-footer">
+            <a href="leaderboard.html" class="btn btn-amber btn-sm btn-full">Leaderboard &rarr;</a>
+          </div>
+        </aside>
 
-      <div data-tab-panel="milestones" class="hidden">
-        <div id="milestones-grid" class="grid grid-3"></div>
-      </div>
+        <!-- Main Student Workspace -->
+        <div class="mnc-main">
+          <div id="welcome-banner" class="hidden hero-gradient" style="padding:1.4rem 1.65rem;"></div>
+          <div id="preclass-alert" class="hidden" style="background:var(--mint);color:#042f2e;border-radius:1.1rem;padding:1rem 1.25rem;box-shadow:0 10px 24px -8px rgba(16,185,129,0.45);"></div>
 
-      <div data-tab-panel="profile" class="hidden" style="max-width:580px;">
-        <div class="card card-pad">
-          <h3 style="margin:0;font-size:1.35rem;">Edit Student Profile</h3>
-          <p class="text-xs text-muted mt-1 mb-3">
-            Update your name and mobile number below. Email ID and USN are locked for verification.
-          </p>
-
-          <form id="student-profile-form">
-            <div class="form-group">
-              <div class="locked-label-row">
-                <label class="form-label" for="prof-email">Email ID</label>
-                <span class="locked-pill">Locked</span>
+          <!-- Primary Overview Stage (Hero + KPIs — shown on All Sessions tab so other tabs open cleanly at the top) -->
+          <div class="mnc-overview-stage" data-tab-hero="all">
+            <!-- Executive Student Command Banner + Embedded Mood Check-In -->
+            <section class="mnc-hero mnc-hero-student">
+            <div class="mnc-hero-top">
+              <div>
+                <h1 id="dash-greeting" style="margin:0;font-size:clamp(1.3rem,2.3vw,1.82rem);color:#ffffff;">Loading sanctuary...</h1>
+                <p id="dash-sub" class="text-sm text-muted mt-1" style="margin-bottom:0;"></p>
               </div>
-              <input type="email" id="prof-email" class="form-input form-input-locked" readonly disabled />
-            </div>
-
-            <div class="form-group">
-              <div class="locked-label-row">
-                <label class="form-label" for="prof-usn">USN (University Seat No.)</label>
-                <span class="locked-pill">Locked</span>
+              <div class="flex gap-2 flex-wrap">
+                <button id="enable-push-btn" class="btn btn-glass btn-sm hidden">Enable 5-Min Alerts</button>
+                <a href="leaderboard.html" class="btn btn-amber btn-sm">Leaderboard &rarr;</a>
               </div>
-              <input type="text" id="prof-usn" class="form-input form-input-locked font-mono" readonly disabled />
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="prof-name">Full Name</label>
-              <input type="text" id="prof-name" class="form-input" required placeholder="Your full name" />
+            <div class="mnc-hero-mood-glass">
+              <div>
+                <div class="text-xs font-bold" style="color:rgba(255,255,255,0.78);text-transform:uppercase;letter-spacing:0.07em;">Daily Check-In</div>
+                <div id="mood-note" class="text-sm font-bold" style="color:#ffffff;margin-top:0.15rem;">How are you feeling before practice today?</div>
+              </div>
+              <div class="mood-strip" role="group" aria-label="Daily mood check-in">
+                <button type="button" class="mood-pill" data-mood="calm">Calm</button>
+                <button type="button" class="mood-pill" data-mood="focused">Focused</button>
+                <button type="button" class="mood-pill" data-mood="energized">Energized</button>
+                <button type="button" class="mood-pill" data-mood="sleepy">Sleepy</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Elevated Specular Top-Accent KPI Row -->
+          <div class="grid grid-4">
+            <!-- 1. Weekly Streak Calendar -->
+            <div class="mnc-kpi-v2 accent-amber">
+              <div class="mnc-kpi-head">
+                <span class="mnc-kpi-label">Current Streak</span>
+                <span id="kpi-best" class="badge badge-amber" style="font-size:0.65rem;">Best: 0d</span>
+              </div>
+              <div id="kpi-streak" class="mnc-kpi-value">0 days</div>
+              <div id="week-streak-row" class="week-streak-row" style="margin-top:0.25rem;"></div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="prof-mobile">Mobile Number</label>
-              <input type="tel" id="prof-mobile" class="form-input" required placeholder="e.g., +91 98765 43210" />
+            <!-- 2. Level & XP Progress Ring -->
+            <div class="mnc-kpi-v2" style="flex-direction:row;align-items:center;justify-content:space-between;">
+              <div>
+                <div class="mnc-kpi-label">Total XP</div>
+                <div id="kpi-xp" class="mnc-kpi-value" style="color:var(--primary);margin-top:0.3rem;">0</div>
+                <div id="kpi-xp-sub" class="text-xs text-muted mt-1">+50 XP per session</div>
+              </div>
+              <div class="xp-ring-wrap" title="Level progress">
+                <svg viewBox="0 0 84 84">
+                  <defs>
+                    <linearGradient id="xpRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#0ea5e9" />
+                      <stop offset="55%" stop-color="#0d9488" />
+                      <stop offset="100%" stop-color="#f97316" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="xp-ring-track" cx="42" cy="42" r="34"></circle>
+                  <circle id="xp-ring-progress" class="xp-ring-progress" cx="42" cy="42" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"></circle>
+                </svg>
+                <div class="xp-ring-center">
+                  <span style="font-size:0.6rem;color:var(--ink-muted);">LVL</span>
+                  <span id="kpi-level" style="color:var(--primary);font-size:1.15rem;">1</span>
+                </div>
+              </div>
             </div>
 
-            <div id="student-profile-msg" class="alert hidden mt-2"></div>
+            <!-- 3. Sessions Attended -->
+            <div class="mnc-kpi-v2 accent-mint">
+              <div class="mnc-kpi-head">
+                <span class="mnc-kpi-label">Attended</span>
+                <span class="mnc-kpi-icon" style="background:var(--mint-soft);color:var(--mint-dark);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                </span>
+              </div>
+              <div id="kpi-attended" class="mnc-kpi-value" style="color:var(--mint-dark);">0</div>
+              <div id="kpi-registered" class="text-xs text-muted">0 registered series</div>
+            </div>
 
-            <button id="save-student-profile-btn" type="submit" class="btn btn-primary btn-full mt-2">
-              Save Profile Changes
-            </button>
-          </form>
+            <!-- 4. Unlocked Milestones -->
+            <div class="mnc-kpi-v2 accent-coral">
+              <div class="mnc-kpi-head">
+                <span class="mnc-kpi-label">Milestones</span>
+                <span class="mnc-kpi-icon" style="background:var(--coral-soft);color:var(--coral-dark);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                </span>
+              </div>
+              <div id="kpi-badges-count" class="mnc-kpi-value" style="color:var(--coral-dark);">0</div>
+              <div id="kpi-badges-list" class="flex flex-wrap gap-1"></div>
+            </div>
+          </div>
+          </div>
+
+          <!-- Tab Panels -->
+          <div data-tab-panel="all">
+            <div class="mnc-section-bar">
+              <div>
+                <h2 style="margin:0;font-size:1.4rem;">Live Meditation Sessions</h2>
+                <p id="unlock-hint" class="text-xs text-muted mt-1" style="margin-bottom:0;">
+                  Join an event to track your streak. Meeting links unlock <strong>5 minutes</strong> before start (optional calendar reminder available after joining).
+                </p>
+              </div>
+            </div>
+            <div id="classes-grid" class="grid grid-2"></div>
+          </div>
+
+          <div data-tab-panel="registered" class="hidden">
+            <div class="mnc-section-bar">
+              <div>
+                <h2 style="margin:0;font-size:1.4rem;">My Registered Sessions</h2>
+                <p class="text-xs text-muted mt-1" style="margin-bottom:0;">Sessions synced to your schedule and streak tracker.</p>
+              </div>
+            </div>
+            <div id="registered-grid" class="grid grid-2"></div>
+          </div>
+
+          <div data-tab-panel="milestones" class="hidden">
+            <div class="mnc-section-bar">
+              <div>
+                <h2 style="margin:0;font-size:1.4rem;">Practice Milestones</h2>
+                <p class="text-xs text-muted mt-1" style="margin-bottom:0;">Badges unlocked automatically as your daily meditation streak grows.</p>
+              </div>
+            </div>
+            <div id="milestones-grid" class="grid grid-3"></div>
+          </div>
+
+          <div data-tab-panel="profile" class="hidden" style="max-width:600px;">
+            <div class="card card-pad">
+              <h2 style="margin:0;font-size:1.35rem;">Edit Student Profile</h2>
+              <p class="text-xs text-muted mt-1 mb-3">
+                Update your name and mobile number below. Email ID and USN are locked for verification.
+              </p>
+
+              <form id="student-profile-form">
+                <div class="form-group">
+                  <div class="locked-label-row">
+                    <label class="form-label" for="prof-email">Email ID</label>
+                    <span class="locked-pill">Locked</span>
+                  </div>
+                  <input type="email" id="prof-email" class="form-input form-input-locked" readonly disabled />
+                </div>
+
+                <div class="form-group">
+                  <div class="locked-label-row">
+                    <label class="form-label" for="prof-usn">USN (University Seat No.)</label>
+                    <span class="locked-pill">Locked</span>
+                  </div>
+                  <input type="text" id="prof-usn" class="form-input form-input-locked font-mono" readonly disabled />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="prof-name">Full Name</label>
+                  <input type="text" id="prof-name" class="form-input" required placeholder="Your full name" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="prof-mobile">Mobile Number</label>
+                  <input type="tel" id="prof-mobile" class="form-input" required placeholder="e.g., +91 98765 43210" />
+                </div>
+
+                <div id="student-profile-msg" class="alert hidden mt-2"></div>
+
+                <button id="save-student-profile-btn" type="submit" class="btn btn-primary btn-full mt-2">
+                  Save Profile Changes
+                </button>
+              </form>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </main>
 
   <div id="calendar-modal-root"></div>
+  <script type="module" src="js/atmosphere-canvas.js"></script>
   <script type="module" src="js/pages/dashboard.js"></script>
 </body>
 </html>
-
-
-

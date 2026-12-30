@@ -121,7 +121,7 @@ export function createNotificationEngine({ onUpdate }) {
         playNotificationChime();
 
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(`Bodhyanam: ${cls.title}`, { body: message, tag: key });
+          new Notification(`Divine Peace: ${cls.title}`, { body: message, tag: key });
         }
       }
     }

@@ -1,6 +1,6 @@
-# Bodhyanam
+# Divine Peace
 
-Bodhyanam is a web platform for organizing live, coach-led student meditation sessions over Google Meet, tracking daily attendance streaks, and maintaining real-time cohort leaderboards.
+Divine Peace is a web platform for organizing live, coach-led student meditation sessions over Google Meet, tracking daily attendance streaks, and maintaining real-time cohort leaderboards.
 
 The application is built with HTML5, CSS3, and modular ES6 JavaScript backed by Firebase Authentication and Cloud Firestore, with no frontend build pipeline or runtime npm dependencies.
 

@@ -3,7 +3,7 @@ import {
   onSnapshot,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import { db } from "../firebase-config.js";
-import { escapeHtml, signInWithGoogleStudent, watchAuth } from "../auth.js";
+import { escapeHtml, getCachedProfile, signInWithGoogleStudent, watchAuth } from "../auth.js";
 import {
   describeSchedule,
   formatCountdown,
@@ -11,6 +11,7 @@ import {
   getSessionWindowState,
 } from "../schedule-utils.js";
 import { updateThemeButtons, wireThemeToggles } from "../theme.js";
+import { getAvatarStyle, getInitials } from "../icons.js";
 
 updateThemeButtons();
 wireThemeToggles();
@@ -25,16 +26,23 @@ if (menuBtn && mobileDrawer) {
   );
 }
 
+// =========================================================
+// Auth & Navigation
+// =========================================================
 let currentUser = null;
-let currentProfile = null;
+let currentProfile = getCachedProfile();
 let liveClasses = [];
 
 const errBox = document.getElementById("home-error");
 const navPrimaryBtn = document.getElementById("nav-primary-btn");
+const mobilePrimaryBtn = document.getElementById("home-mobile-primary-btn");
 const heroBtn = document.getElementById("hero-google-btn");
 const heroLabel = document.getElementById("hero-google-label");
 const ctaBtn = document.getElementById("cta-google-btn");
 const ctaLabel = document.getElementById("cta-google-label");
+const ctaTitle = document.getElementById("cta-banner-title");
+const ctaSub = document.getElementById("cta-banner-sub");
+const scheduleCta = document.getElementById("home-schedule-cta");
 
 function getPortalTarget(profile) {
   if (!profile) return null;
@@ -75,33 +83,112 @@ async function handlePrimaryAction(triggerBtn) {
 }
 
 navPrimaryBtn.addEventListener("click", () => handlePrimaryAction(navPrimaryBtn));
+if (mobilePrimaryBtn) {
+  mobilePrimaryBtn.addEventListener("click", () => handlePrimaryAction(mobilePrimaryBtn));
+}
 heroBtn.addEventListener("click", () => handlePrimaryAction(heroBtn));
 ctaBtn.addEventListener("click", () => handlePrimaryAction(ctaBtn));
 
 watchAuth(({ user, profile }) => {
   currentUser = user;
   currentProfile = profile;
+  const isSignedIn = Boolean(profile && ["student", "coach", "admin"].includes(profile.role));
+  document.querySelectorAll('[data-auth-only="leaderboard"]').forEach((el) => {
+    el.classList.toggle("hidden", !isSignedIn);
+  });
   if (profile) {
-    navPrimaryBtn.textContent =
+    const firstName = String(profile.name || "").trim().split(/\s+/)[0] || "";
+    const greetingName = firstName ? `, ${firstName}` : "";
+
+    const navBtnLabel =
       profile.role === "admin"
         ? "Admin Console"
         : profile.role === "coach"
         ? "Coach Studio"
-        : "Join Live Event";
+        : "Open Dashboard";
+    navPrimaryBtn.textContent = navBtnLabel;
+    if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = navBtnLabel;
     heroLabel.innerHTML =
-      profile.role === "student"
-        ? `Open My Dashboard (${profile.currentStreak || 0}d Streak) &rarr;`
-        : "Open My Portal &rarr;";
-    ctaLabel.textContent = "Open Student Dashboard";
+      profile.role === "admin"
+        ? "Open Admin Console &rarr;"
+        : profile.role === "coach"
+        ? "Open Coach Studio &rarr;"
+        : "Open My Dashboard &rarr;";
+
+    if (profile.role === "admin") {
+      if (ctaTitle) ctaTitle.textContent = `Welcome back${greetingName}.`;
+      if (ctaSub) {
+        ctaSub.textContent =
+          "Oversee coach schedules, authorized staff roles, platform settings, and campus progress.";
+      }
+      ctaLabel.textContent = "Open Admin Console";
+      if (scheduleCta) {
+        scheduleCta.setAttribute("href", "admin.html");
+        scheduleCta.innerHTML = "Open Admin Console &rarr;";
+      }
+    } else if (profile.role === "coach") {
+      if (ctaTitle) ctaTitle.textContent = `Welcome back${firstName ? `, Coach ${firstName}` : ""}.`;
+      if (ctaSub) {
+        ctaSub.textContent =
+          "Manage your meditation schedules, publish live sessions, and verify daily student attendance.";
+      }
+      ctaLabel.textContent = "Open Coach Studio";
+      if (scheduleCta) {
+        scheduleCta.setAttribute("href", "coach.html");
+        scheduleCta.innerHTML = "Open Coach Studio &rarr;";
+      }
+    } else {
+      const streak = Number(profile.currentStreak) || 0;
+      const xp = Number(profile.xp) || 0;
+      if (ctaTitle) {
+        ctaTitle.textContent =
+          streak > 0
+            ? `Keep your ${streak}-day streak alive${greetingName}.`
+            : `Welcome back${greetingName} — ready for today's practice?`;
+      }
+      if (ctaSub) {
+        ctaSub.textContent =
+          streak > 0
+            ? `You have ${xp} XP earned so far. Join your next live session to grow your streak.`
+            : `You have ${xp} XP ready. Join an upcoming live session to start your daily streak.`;
+      }
+      ctaLabel.textContent = "Open My Dashboard";
+      if (scheduleCta) {
+        scheduleCta.setAttribute("href", "dashboard.html");
+        scheduleCta.innerHTML = "Open Full Dashboard &rarr;";
+      }
+    }
   } else {
     navPrimaryBtn.textContent = "Join Live Event";
-    heroLabel.innerHTML = "Continue with Google &rarr;";
+    if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = "Join Live Event";
+    heroLabel.innerHTML = "Continue with Google";
+    if (ctaTitle) ctaTitle.textContent = "Ready to start your streak today?";
+    if (ctaSub) {
+      ctaSub.textContent =
+        "Sign in with Google to join live sessions and claim your +100 Welcome XP.";
+    }
     ctaLabel.textContent = "Continue with Google";
+    if (scheduleCta) {
+      scheduleCta.setAttribute("href", "dashboard.html");
+      scheduleCta.innerHTML = "Open Full Dashboard &rarr;";
+    }
   }
   if (hadPermissionError) {
     subscribeClasses();
+  } else if (liveClasses.length > 0) {
+    renderUpcomingSessions(false);
   }
 });
+
+// =========================================================
+// Live Upcoming Sessions (Firestore-Only, Zero Fake Data)
+// =========================================================
+const CLASSROOM_BANNERS = ["banner-emerald", "banner-cobalt", "banner-amber", "banner-coral"];
+
+function bannerClassFor(idx) {
+  if (idx === 0) return "banner-illustrated";
+  return CLASSROOM_BANNERS[(idx - 1) % CLASSROOM_BANNERS.length];
+}
 
 function renderUpcomingSessions(permissionError = false) {
   const now = new Date();
@@ -122,13 +209,13 @@ function renderUpcomingSessions(permissionError = false) {
 
   const upcoming = mapped.filter((item) => item.occ && item.state !== "ENDED");
   const displayList = upcoming.length > 0 ? upcoming : mapped;
-
   const grid = document.getElementById("home-sessions-grid");
+
   if (permissionError && !currentProfile) {
     grid.innerHTML = `
-      <div class="ref-pillar-card" style="grid-column:1/-1;text-align:center;padding:2.25rem;">
+      <div class="card card-pad text-center" style="grid-column:1/-1;padding:2.5rem;">
         <h3 style="margin:0 0 0.35rem;">Sign in to view live sessions</h3>
-        <p class="text-sm text-muted" style="margin:0;">Click <strong>Continue with Google</strong> above to view and register for upcoming sessions (or publish the updated <code>firestore.rules</code> for public schedule viewing).</p>
+        <p class="text-sm text-muted" style="margin:0;">Click <strong>Continue with Google</strong> above to view and register for upcoming sessions.</p>
       </div>
     `;
     return;
@@ -136,9 +223,9 @@ function renderUpcomingSessions(permissionError = false) {
 
   if (displayList.length === 0) {
     grid.innerHTML = `
-      <div class="ref-pillar-card" style="grid-column:1/-1;text-align:center;padding:2.25rem;">
-        <h3 style="margin:0 0 0.35rem;">Upcoming sessions appear here automatically</h3>
-        <p class="text-sm text-muted" style="margin:0;">Sign in to your Student Dashboard to register as soon as your coach publishes the next meditation series.</p>
+      <div class="card card-pad text-center" style="grid-column:1/-1;padding:2.5rem;">
+        <h3 style="margin:0 0 0.35rem;">No upcoming sessions scheduled yet</h3>
+        <p class="text-sm text-muted" style="margin:0;">As soon as a coach publishes a session, it will appear right here automatically.</p>
       </div>
     `;
     return;
@@ -146,34 +233,65 @@ function renderUpcomingSessions(permissionError = false) {
 
   grid.innerHTML = displayList
     .slice(0, 6)
-    .map(({ cls, occ, state }) => `
-      <div class="ref-session-card">
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="badge ${state === "ACTIVE" ? "badge-emerald" : state === "ENDED" ? "badge-slate" : "badge-indigo"}">
-            ${state === "ACTIVE" ? "Live / Join Open" : escapeHtml(describeSchedule(cls))}
-          </span>
-          <span class="text-xs text-muted">${cls.durationMinutes || 30} min</span>
-        </div>
-        <h3 class="ref-session-title">${escapeHtml(cls.title)}</h3>
-        <p class="text-xs text-muted" style="margin:0.25rem 0 0.9rem;">
-          Coach ${escapeHtml(cls.coachName || "Instructor")} &middot; ${
-            occ ? occ.start.toLocaleDateString() : escapeHtml(cls.startDate || "")
-          } at ${escapeHtml(cls.startTime || "")}
-        </p>
-        <div class="flex items-center justify-between" style="padding-top:0.75rem;border-top:1px solid var(--border);">
-          <span class="text-xs font-bold" style="color:var(--sage);">
-            ${
-              state === "ACTIVE"
-                ? "Join link active"
-                : state === "ENDED"
-                ? "Completed"
-                : `Starts in <span data-home-countdown-ts="${occ.start.getTime()}" data-unlock-ts="${occ.unlockAt.getTime()}">${formatCountdown(occ.start, now)}</span>`
-            }
-          </span>
-          <a href="dashboard.html" class="text-xs font-bold" style="color:var(--ink);">Register &rarr;</a>
-        </div>
-      </div>
-    `)
+    .map(({ cls, occ, state }, idx) => {
+      const coachLabel = cls.coachName || "Instructor";
+      const av = getAvatarStyle(coachLabel);
+      return `
+        <article class="card classroom-card card-interactive">
+          <div class="classroom-banner ${bannerClassFor(idx)}">
+            <div class="classroom-banner-top">
+              <span class="classroom-pill ${state === "ACTIVE" ? "is-live" : ""}">
+                ${state === "ACTIVE" ? "Live Now" : escapeHtml(describeSchedule(cls))}
+              </span>
+              <span class="classroom-pill">${cls.durationMinutes || 30} min</span>
+            </div>
+            <div>
+              <h3 class="classroom-banner-title">${escapeHtml(cls.title)}</h3>
+              <div class="classroom-banner-coach">Coach ${escapeHtml(coachLabel)}</div>
+            </div>
+          </div>
+
+          <div class="classroom-avatar-seam">
+            <div class="classroom-avatar" style="background:${av.bg};color:${av.color};" title="Coach ${escapeHtml(coachLabel)}">
+              ${escapeHtml(getInitials(coachLabel))}
+            </div>
+          </div>
+
+          <div class="classroom-body">
+            <div class="text-xs text-muted">
+              ${occ ? occ.start.toLocaleDateString() : escapeHtml(cls.startDate || "")} at <strong>${escapeHtml(cls.startTime || "")}</strong> &middot; Google Meet
+            </div>
+          </div>
+
+          <div class="classroom-footer">
+            <span class="text-xs font-bold" style="color:${state === "ACTIVE" ? "var(--mint-dark)" : "var(--primary)"};">
+              ${
+                state === "ACTIVE"
+                  ? "Join link active"
+                  : state === "ENDED"
+                  ? "Completed"
+                  : `Starts in <span data-home-countdown-ts="${occ.start.getTime()}" data-unlock-ts="${occ.unlockAt.getTime()}">${formatCountdown(occ.start, now)}</span>`
+              }
+            </span>
+            ${(() => {
+              const role = currentProfile?.role;
+              if (role === "admin") {
+                return `<a href="admin.html" class="btn btn-sm btn-outline">Manage &rarr;</a>`;
+              }
+              if (role === "coach") {
+                return `<a href="coach.html" class="btn btn-sm ${state === "ACTIVE" ? "btn-emerald" : "btn-outline"}">Manage &rarr;</a>`;
+              }
+              if (state === "ENDED") {
+                return `<a href="leaderboard.html?series=${encodeURIComponent(cls.id)}" class="btn btn-sm btn-outline">Results &rarr;</a>`;
+              }
+              return `<a href="dashboard.html" class="btn btn-sm ${state === "ACTIVE" ? "btn-emerald" : "btn-outline"}">${
+                state === "ACTIVE" ? "Join" : "Join Event"
+              } &rarr;</a>`;
+            })()}
+          </div>
+        </article>
+      `;
+    })
     .join("");
 }
 

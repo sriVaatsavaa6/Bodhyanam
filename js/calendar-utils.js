@@ -50,18 +50,18 @@ export function buildGoogleCalendarUrl(cls) {
       : "";
 
   const detailsLines = [
-    "Guided Meditation Session on Bodhyanam",
+    "Guided Meditation Session on Divine Peace",
     `Coach: ${cls.coachName || "Coach"}`,
     cls.description ? `\n${cls.description}` : "",
     extraDatesNote,
     `\nGoogle Meet Link: ${meetUrl}`,
     cls.password ? `Meeting Password: ${cls.password}` : "",
-    "\nNote: Your join link unlocks 5 minutes before the session starts on Bodhyanam to record your daily streak!",
+    "\nNote: Your join link unlocks 5 minutes before the session starts on Divine Peace to record your daily streak!",
   ].filter(Boolean);
 
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: `Bodhyanam Meditation: ${cls.title}`,
+    text: `Divine Peace Meditation: ${cls.title}`,
     dates: `${formatGoogleCalDate(first.start)}/${formatGoogleCalDate(first.end)}`,
     details: detailsLines.join("\n"),
     location: meetUrl,
@@ -93,7 +93,7 @@ export function buildIcsContent(cls) {
       .replace(/;/g, "\\;");
 
   const description = [
-    "Guided Meditation on Bodhyanam",
+    "Guided Meditation on Divine Peace",
     `Coach: ${cls.coachName || "Coach"}`,
     cls.description || "",
     `Google Meet: ${meetUrl}`,
@@ -105,14 +105,14 @@ export function buildIcsContent(cls) {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Bodhyanam//Meditation Platform//EN",
+    "PRODID:-//Divine Peace//Meditation Platform//EN",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
-    `UID:${cls.id}@bodhyanam.app`,
+    `UID:${cls.id}@divinepeace.app`,
     `DTSTAMP:${formatGoogleCalDate(new Date())}`,
     `DTSTART:${formatGoogleCalDate(first.start)}`,
     `DTEND:${formatGoogleCalDate(first.end)}`,
-    `SUMMARY:${esc(`Bodhyanam Meditation: ${cls.title}`)}`,
+    `SUMMARY:${esc(`Divine Peace Meditation: ${cls.title}`)}`,
     `DESCRIPTION:${esc(description)}`,
     `LOCATION:${esc(meetUrl)}`,
     ...(rrule ? [rrule] : []),

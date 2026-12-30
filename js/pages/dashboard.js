@@ -35,11 +35,42 @@ import {
   playNotificationChime,
   setNotifSoundEnabled,
 } from "../notifications.js";
-import { icons } from "../icons.js";
+import { getAvatarStyle, getInitials, icons } from "../icons.js";
 import { initAppleTabs } from "../apple-tabs.js";
 
+const MOOD_NOTES = {
+  calm: "Staying calm today — a gentle 4-4 breath session will keep that stillness.",
+  focused: "Great energy for deep focus — lock in your streak on the next live session.",
+  energized: "Channel that energy into mindful breathwork and clarity.",
+  sleepy: "Feeling tired? A short guided reset helps restore alertness naturally.",
+};
+
+function initMoodCheckIn() {
+  const todayKey = `bodhyanam_mood_${new Date().toISOString().slice(0, 10)}`;
+  const saved = localStorage.getItem(todayKey) || "";
+  const noteEl = document.getElementById("mood-note");
+  const applyMood = (m) => {
+    document.querySelectorAll(".mood-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mood === m);
+    });
+    if (noteEl && m && MOOD_NOTES[m]) {
+      noteEl.textContent = MOOD_NOTES[m];
+    }
+  };
+  if (saved) applyMood(saved);
+  document.querySelectorAll(".mood-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.mood;
+      localStorage.setItem(todayKey, m);
+      applyMood(m);
+      playNotificationChime(false);
+    });
+  });
+}
+initMoodCheckIn();
+
 const BADGE_META = {
-  first_breath: { title: "First Breath", desc: "Joined Bodhyanam and claimed your +100 Welcome XP." },
+  first_breath: { title: "First Breath", desc: "Joined Divine Peace and claimed your +100 Welcome XP." },
   "3_day_spark": { title: "3-Day Spark", desc: "Maintained 3 consecutive days of guided meditation." },
   "7_day_warrior": { title: "7-Day Warrior", desc: "Completed a full 7-day mindfulness streak." },
   "14_day_zen": { title: "14-Day Zen", desc: "Sustained 14 days of daily practice." },
@@ -192,7 +223,7 @@ function renderWelcomeBanner() {
   el.innerHTML = `
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
-        <div style="font-size:1.2rem;font-weight:500;" class="font-serif">Welcome to BODHYANAM, ${escapeHtml(currentProfile.name)} — +${escapeHtml(xp)} Welcome XP Credited</div>
+        <div style="font-size:1.2rem;font-weight:500;" class="font-serif">Welcome to Divine Peace, ${escapeHtml(currentProfile.name)} — +${escapeHtml(xp)} Welcome XP Credited</div>
         <div class="text-sm mt-1" style="color:#cbd5e1;">You've unlocked your <strong>First Breath</strong> badge. Register for a meditation series below to begin your daily streak!</div>
       </div>
       <button id="dismiss-welcome-btn" class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;">Dismiss</button>
@@ -212,16 +243,16 @@ function openCalendarModal(cls) {
       <div class="modal-box">
         <div class="flex items-center justify-between mb-2">
           <div>
-            <h3 style="margin:0;">Calendar Sync Ready</h3>
+            <h3 style="margin:0;">Add to Calendar (Optional)</h3>
             <div class="text-xs text-muted">${escapeHtml(cls.title)}</div>
           </div>
-          <button id="cal-modal-close" class="btn btn-outline btn-sm">✕</button>
+          <button id="cal-modal-close" class="btn btn-outline btn-sm" aria-label="Close">✕</button>
         </div>
         <p class="text-sm text-muted">
-          Add this ${cls.isRecurring ? `${cls.totalDays}-day recurring` : ""} meditation session to your calendar to receive automatic reminders alongside BODHYANAM's 5-minute pre-class notification.
+          Optionally save this ${cls.isRecurring ? `${cls.totalDays}-day recurring ` : ""}meditation session to your calendar to receive reminders alongside Divine Peace's 5-minute pre-class notification.
         </p>
         <div class="flex-col gap-2 mt-3">
-          <a href="${escapeHtml(gcalUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-full">${icons.external(15)} Open Google Calendar Event</a>
+          <a href="${escapeHtml(gcalUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-full">${icons.external(15)} Add to Google Calendar</a>
           <button id="cal-modal-ics" class="btn btn-outline btn-full">${icons.download(15)} Download .ICS File (Outlook / Apple / Google)</button>
         </div>
       </div>
@@ -238,11 +269,9 @@ async function handleRegister(cls) {
   if (!currentProfile) return;
   try {
     await registerStudentForClass(cls, currentProfile);
-    window.open(buildGoogleCalendarUrl(cls), "_blank", "noopener,noreferrer");
-    openCalendarModal(cls);
-    showToast(`Registered for "${cls.title}"! Google Calendar scheduling opened.`);
+    showToast(`Joined "${cls.title}"! Use "Add to Calendar" anytime if you'd like a reminder.`);
   } catch (err) {
-    showToast(err?.message || "Could not register for class.");
+    showToast(err?.message || "Could not join event.");
   }
 }
 
@@ -274,8 +303,29 @@ function renderProfileKpis() {
   document.getElementById("dash-sub").innerHTML = `USN: <span class="font-mono font-bold">${escapeHtml(currentProfile.usn)}</span> • Attend daily to grow your streak and climb the leaderboard.`;
   document.getElementById("kpi-streak").textContent = `${currentProfile.currentStreak || 0} days`;
   document.getElementById("kpi-best").textContent = `Best: ${currentProfile.longestStreak || 0} days`;
-  document.getElementById("kpi-xp").textContent = String(currentProfile.xp || 0);
-  document.getElementById("kpi-xp-sub").textContent = `+${settings.dailyAttendanceXp} XP per session`;
+  const xpVal = Number(currentProfile.xp) || 0;
+  const level = Math.floor(xpVal / 250) + 1;
+  const xpInLevel = xpVal % 250;
+  const pct = Math.min(1, xpInLevel / 250);
+  const ring = document.getElementById("xp-ring-progress");
+  const lvlEl = document.getElementById("kpi-level");
+  if (lvlEl) lvlEl.textContent = String(level);
+  if (ring) {
+    const circ = 213.6;
+    ring.style.strokeDashoffset = String(circ * (1 - pct));
+  }
+  document.getElementById("kpi-xp").textContent = String(xpVal);
+  document.getElementById("kpi-xp-sub").textContent = `${250 - xpInLevel} XP to Level ${level + 1}`;
+
+  // 7-day streak indicator bar based on real currentStreak
+  const weekRow = document.getElementById("week-streak-row");
+  if (weekRow) {
+    const labels = ["M", "T", "W", "T", "F", "S", "S"];
+    const litCount = Math.min(7, Number(currentProfile.currentStreak) || 0);
+    weekRow.innerHTML = labels
+      .map((lbl, idx) => `<div class="week-day-pill ${idx < litCount ? "done" : ""}">${lbl}</div>`)
+      .join("");
+  }
   document.getElementById("kpi-attended").textContent = String(currentProfile.totalSessionsAttended || 0);
   document.getElementById("kpi-registered").textContent = `${Object.keys(registrations).length} registered series`;
   const badges = currentProfile.badges || [];
@@ -284,7 +334,7 @@ function renderProfileKpis() {
     .slice(0, 3)
     .map((b) => `<span class="badge badge-emerald">${escapeHtml(BADGE_META[b]?.title || b)}</span>`)
     .join("");
-  document.getElementById("unlock-hint").innerHTML = `Register to auto-schedule in Google Calendar. Join links unlock <strong>${settings.joinUnlockMinutes} minutes</strong> before class start.`;
+  document.getElementById("unlock-hint").innerHTML = `Join an event to track your streak. Meeting links unlock <strong>${settings.joinUnlockMinutes} minutes</strong> before class start (optional calendar reminder available after joining).`;
 
   // Render Milestones tab cards
   const milestonesGrid = document.getElementById("milestones-grid");
@@ -346,6 +396,8 @@ if (studentProfileForm) {
   });
 }
 
+const CLASSROOM_BANNERS = ["banner-emerald", "banner-cobalt", "banner-amber", "banner-coral"];
+
 function buildClassCardsHtml(list, emptyTitle, emptySub) {
   const now = new Date();
   if (list.length === 0) {
@@ -358,22 +410,25 @@ function buildClassCardsHtml(list, emptyTitle, emptySub) {
   }
 
   return list
-    .map((cls) => {
+    .map((cls, idx) => {
       const reg = registrations[cls.id];
       const isReg = Boolean(reg);
       const occ = getRelevantOccurrence(cls, now, settings.joinUnlockMinutes);
       const state = occ ? getSessionWindowState(occ, now) : "ENDED";
       const attendedToday = occ ? reg?.attendedDays?.includes(occ.dayIndex) : false;
+      const coachLabel = cls.coachName || "Instructor";
+      const av = getAvatarStyle(coachLabel);
+      const bannerCls = idx === 0 ? "banner-illustrated" : CLASSROOM_BANNERS[(idx - 1) % CLASSROOM_BANNERS.length];
 
       let actionHtml = "";
       if (!isReg) {
-        actionHtml = `<button data-action="register" data-id="${cls.id}" class="btn btn-primary btn-full">${icons.calendar(15)} Register &amp; Add to Google Calendar</button>`;
+        actionHtml = `<button data-action="register" data-id="${cls.id}" class="btn btn-primary btn-full">${icons.check(15)} Join Event</button>`;
       } else if (state === "ACTIVE" && occ) {
-        actionHtml = `<button data-action="join" data-id="${cls.id}" data-day="${occ.dayIndex}" class="btn btn-emerald animate-join-glow" style="flex:1;">${icons.video(15)} ${
+        actionHtml = `<button data-action="join" data-id="${cls.id}" data-day="${occ.dayIndex}" class="btn btn-emerald animate-join-glow" style="flex:1;min-width:190px;">${icons.video(15)} ${
           attendedToday ? "Rejoin Google Meet" : "Join Google Meet Now"
         }</button>`;
       } else if (state === "LOCKED" && occ) {
-        actionHtml = `<button disabled class="btn btn-locked" style="flex:1;">${icons.lock(14)} Unlocks in <span data-countdown-ts="${occ.unlockAt.getTime()}" data-end-ts="${occ.end.getTime()}">${formatCountdown(
+        actionHtml = `<button disabled class="btn btn-locked" style="flex:1;min-width:190px;">${icons.lock(14)} Unlocks in <span data-countdown-ts="${occ.unlockAt.getTime()}" data-end-ts="${occ.end.getTime()}">${formatCountdown(
           occ.unlockAt,
           now
         )}</span> (${settings.joinUnlockMinutes}m before start)</button>`;
@@ -382,23 +437,31 @@ function buildClassCardsHtml(list, emptyTitle, emptySub) {
       }
 
       return `
-        <div class="card card-pad flex-col justify-between gap-3">
-          <div>
-            <div class="flex justify-between items-center flex-wrap gap-2">
+        <article class="card classroom-card card-interactive">
+          <div class="classroom-banner ${bannerCls}">
+            <div class="classroom-banner-top">
               <div class="flex flex-wrap gap-1">
-                <span class="badge ${cls.isRecurring ? "badge-indigo" : "badge-slate"}">
-                  ${escapeHtml(describeSchedule(cls))}
-                </span>
-                ${state === "ACTIVE" ? `<span class="badge badge-emerald">● LIVE / JOIN OPEN</span>` : ""}
+                <span class="classroom-pill">${escapeHtml(describeSchedule(cls))}</span>
+                ${state === "ACTIVE" ? `<span class="classroom-pill is-live">● LIVE / JOIN OPEN</span>` : ""}
               </div>
-              ${isReg ? `<span class="badge badge-emerald">✓ Registered (${reg.attendedDays?.length || 0}/${cls.totalDays}d)</span>` : ""}
+              ${isReg ? `<span class="classroom-pill">✓ ${reg.attendedDays?.length || 0}/${cls.totalDays}d</span>` : ""}
             </div>
+            <div>
+              <h3 class="classroom-banner-title">${escapeHtml(cls.title)}</h3>
+              <div class="classroom-banner-coach">Coach ${escapeHtml(coachLabel)}</div>
+            </div>
+          </div>
 
-            <h3 style="margin:0.75rem 0 0.25rem;font-size:1.15rem;">${escapeHtml(cls.title)}</h3>
-            <div class="text-xs text-muted">Coach: <strong>${escapeHtml(cls.coachName)}</strong></div>
-            ${cls.description ? `<p class="text-sm text-muted mt-2" style="margin-bottom:0;">${escapeHtml(cls.description)}</p>` : ""}
+          <div class="classroom-avatar-seam">
+            <div class="classroom-avatar" style="background:${av.bg};color:${av.color};" title="Coach ${escapeHtml(coachLabel)}">
+              ${escapeHtml(getInitials(coachLabel))}
+            </div>
+          </div>
 
-            <div class="grid grid-2 mt-3" style="background:var(--sand-soft);border:1px solid var(--border);border-radius:0.75rem;padding:0.75rem;gap:0.5rem;">
+          <div class="classroom-body">
+            ${cls.description ? `<p class="text-sm text-muted" style="margin:0;">${escapeHtml(cls.description)}</p>` : ""}
+
+            <div class="classroom-meta-box">
               <div class="text-xs">
                 <span class="text-muted" style="display:block;">Next Session</span>
                 <strong>${
@@ -415,7 +478,7 @@ function buildClassCardsHtml(list, emptyTitle, emptySub) {
 
             ${
               isReg && cls.password && state === "ACTIVE"
-                ? `<div class="flex items-center justify-between mt-2 text-xs" style="background:var(--sage-soft);border:1px solid var(--border);border-radius:0.6rem;padding:0.5rem 0.75rem;color:var(--ink);">
+                ? `<div class="flex items-center justify-between text-xs" style="background:var(--primary-soft);border:1px solid var(--border);border-radius:0.65rem;padding:0.5rem 0.75rem;color:var(--ink);">
                     <span>Password: <strong class="font-mono">${escapeHtml(cls.password)}</strong></span>
                     <button data-action="copy-pass" data-pass="${escapeHtml(cls.password)}" class="btn btn-outline btn-sm">Copy</button>
                   </div>`
@@ -423,11 +486,11 @@ function buildClassCardsHtml(list, emptyTitle, emptySub) {
             }
           </div>
 
-          <div class="flex flex-wrap gap-2" style="padding-top:0.85rem;border-top:1px solid var(--border);">
+          <div class="classroom-footer">
             ${actionHtml}
-            ${isReg ? `<button data-action="calendar" data-id="${cls.id}" class="btn btn-outline btn-sm" title="Calendar Sync">${icons.calendar(15)}</button>` : ""}
+            ${isReg && state !== "ENDED" ? `<button data-action="calendar" data-id="${cls.id}" class="btn btn-outline btn-sm" title="Optional: Add to Google Calendar or download .ICS">${icons.calendar(14)} Add to Calendar</button>` : ""}
           </div>
-        </div>
+        </article>
       `;
     })
     .join("");
@@ -448,7 +511,7 @@ function renderClasses() {
     regGrid.innerHTML = buildClassCardsHtml(
       regList,
       "No Registered Sessions Yet",
-      "Switch to All Sessions and click Register to auto-schedule your first meditation."
+      "Switch to All Sessions and click Join Event to start tracking your first meditation."
     );
   }
 }
@@ -487,6 +550,15 @@ watchAuth(async ({ user, profile, loading }) => {
       window.location.href = "register.html";
       return;
     }
+  }
+
+  if (activeProfile.role === "admin") {
+    window.location.replace("admin.html");
+    return;
+  }
+  if (activeProfile.role === "coach") {
+    window.location.replace("coach.html");
+    return;
   }
 
   currentProfile = activeProfile;

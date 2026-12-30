@@ -44,7 +44,7 @@ export async function registerStudentForClass(cls, student) {
     studentUsn: student.usn,
     studentEmail: student.email,
     registeredAt: new Date().toISOString(),
-    calendarSynced: true,
+    calendarSynced: false,
     attendedDays: [],
     seriesStreak: 0,
     finalBonusAwarded: false,

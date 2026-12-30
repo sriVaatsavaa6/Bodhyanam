@@ -443,9 +443,15 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
 
   const effectiveProfile = profile === null ? getCachedProfile() : profile;
 
-  const links = [
-    `<a href="index.html" class="nav-link ${activePage === "home" ? "active" : ""}">Home</a>`,
-  ];
+  const rawPage = (window.location.pathname.split("/").pop() || "").toLowerCase();
+  const isAuthPage =
+    ["login.html", "login", "register.html", "register", "staff-login.html", "staff-login"].includes(rawPage) ||
+    activePage === "login" ||
+    activePage === "register";
+
+  const links = isAuthPage
+    ? []
+    : [`<a href="index.html" class="nav-link ${activePage === "home" ? "active" : ""}">Home</a>`];
   if (effectiveProfile?.role === "student") {
     links.push(`<a href="dashboard.html" class="nav-link ${activePage === "dashboard" ? "active" : ""}">Dashboard</a>`);
   }
@@ -456,7 +462,9 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
     links.push(`<a href="admin.html" class="nav-link ${activePage === "admin" ? "active" : ""}">Admin Console</a>`);
     links.push(`<a href="coach.html" class="nav-link ${activePage === "coach" ? "active" : ""}">Coach View</a>`);
   }
-  links.push(`<a href="leaderboard.html" class="nav-link ${activePage === "leaderboard" ? "active" : ""}">Leaderboard</a>`);
+  if (effectiveProfile) {
+    links.push(`<a href="leaderboard.html" class="nav-link ${activePage === "leaderboard" ? "active" : ""}">Leaderboard</a>`);
+  }
 
   const rightSection = effectiveProfile
     ? `
@@ -482,27 +490,49 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
 
   el.innerHTML = `
     <header class="navbar">
-      <div class="container navbar-inner">
-        <a href="index.html" class="brand">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 20c4.5 0 8-3.2 8-7.5-2.6.2-5 1.4-6.5 3.4"/>
-            <path d="M12 20c-4.5 0-8-3.2-8-7.5 2.6.2 5 1.4 6.5 3.4"/>
-            <path d="M12 20c2.2-3 3.2-6.5 0-12-3.2 5.5-2.2 9 0 12z"/>
-          </svg>
-          <span>Bodhyanam</span>
-        </a>
-        <nav class="nav-links">${links.join("")}</nav>
-        <div class="nav-right">
-          ${rightSection}
-          <button id="pp-mobile-menu-btn" type="button" class="mobile-menu-btn" aria-label="Open menu">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
-          </button>
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="brand">
+            <span class="brand-mark-badge">
+              <img src="assets/divine-peace-logo.png" alt="Divine Peace logo" class="brand-logo-img" />
+            </span>
+            <span>Divine Peace</span>
+          </a>
+          <nav class="nav-links">${links.join("")}</nav>
+          <div class="nav-right">
+            ${rightSection}
+            <button id="pp-mobile-menu-btn" type="button" class="mobile-menu-btn" aria-label="Open menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+            </button>
+          </div>
         </div>
-      </div>
-      <div id="pp-mobile-drawer" class="mobile-drawer hidden">
-        <div class="container mobile-drawer-links">
-          ${links.join("")}
-          ${!effectiveProfile ? `<a href="staff-login.html" class="nav-link">Coach / Admin</a>` : ""}
+        <div id="pp-mobile-drawer" class="mobile-drawer hidden">
+          <div class="mobile-drawer-links">
+            ${links.join("")}
+            ${!effectiveProfile ? `<a href="staff-login.html" class="nav-link">Coach / Admin</a>` : ""}
+          </div>
+          <div class="mobile-drawer-actions">
+            ${
+              effectiveProfile
+                ? `
+                  <div style="flex:1;min-width:0;line-height:1.25;">
+                    <div class="font-bold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(effectiveProfile.name)}</div>
+                    <div class="text-xs text-muted" style="text-transform:uppercase;">${escapeHtml(effectiveProfile.role)}${
+                      effectiveProfile.role === "student"
+                        ? ` &middot; ${effectiveProfile.currentStreak || 0}d Streak`
+                        : ""
+                    }</div>
+                  </div>
+                  ${themeToggleHtml()}
+                  <button id="pp-mobile-logout-btn" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+                `
+                : `
+                  <a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a>
+                  <a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Begin</a>
+                  ${themeToggleHtml()}
+                `
+            }
+          </div>
         </div>
       </div>
     </header>
@@ -511,6 +541,8 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
   wireThemeToggles();
   const logoutBtn = document.getElementById("pp-logout-btn");
   if (logoutBtn) logoutBtn.addEventListener("click", logoutUser);
+  const mobileLogoutBtn = document.getElementById("pp-mobile-logout-btn");
+  if (mobileLogoutBtn) mobileLogoutBtn.addEventListener("click", logoutUser);
   const mobileBtn = document.getElementById("pp-mobile-menu-btn");
   const mobileDrawer = document.getElementById("pp-mobile-drawer");
   if (mobileBtn && mobileDrawer) {

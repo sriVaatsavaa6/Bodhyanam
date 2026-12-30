@@ -6,15 +6,19 @@ export function initAppleTabs({ containerId, defaultTab, onChange }) {
   const container = document.getElementById(containerId);
   if (!container) return { setTab: () => {} };
 
-  container.classList.add("apple-segmented");
-
-  // Create sliding indicator pill if not present
-  let indicator = container.querySelector(".apple-tab-indicator");
-  if (!indicator) {
-    indicator = document.createElement("div");
-    indicator.className = "apple-tab-indicator";
-    indicator.setAttribute("aria-hidden", "true");
-    container.prepend(indicator);
+  const isSidebar = container.classList.contains("mnc-sidebar-nav");
+  const isUnderline = container.classList.contains("aw-tabs");
+  let indicator = null;
+  if (!isSidebar) {
+    if (!isUnderline) container.classList.add("apple-segmented");
+    // Create sliding indicator pill/bar if not present
+    indicator = container.querySelector(".apple-tab-indicator");
+    if (!indicator) {
+      indicator = document.createElement("div");
+      indicator.className = isUnderline ? "apple-tab-indicator aw-tab-ink" : "apple-tab-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      container.prepend(indicator);
+    }
   }
 
   const buttons = Array.from(container.querySelectorAll("button[data-tab]"));
@@ -45,6 +49,22 @@ export function initAppleTabs({ containerId, defaultTab, onChange }) {
 
     positionIndicator(targetBtn, animate);
 
+    // Show hero/KPI overview stage only on its designated primary tab
+    document.querySelectorAll("[data-tab-hero]").forEach((hero) => {
+      const match = hero.dataset.tabHero === currentTab;
+      if (match) {
+        hero.classList.remove("hidden");
+        if (animate) {
+          hero.classList.remove("apple-panel-enter");
+          void hero.offsetWidth;
+          hero.classList.add("apple-panel-enter");
+        }
+      } else {
+        hero.classList.add("hidden");
+        hero.classList.remove("apple-panel-enter");
+      }
+    });
+
     // Animate matching tab panels (data-tab-panel="<id>")
     document.querySelectorAll("[data-tab-panel]").forEach((panel) => {
       const match = panel.dataset.tabPanel === currentTab;
@@ -58,6 +78,17 @@ export function initAppleTabs({ containerId, defaultTab, onChange }) {
         panel.classList.remove("apple-panel-enter");
       }
     });
+
+    // If user clicked a tab while scrolled down on mobile/tablet, bring workspace cleanly into view
+    if (animate && window.innerWidth <= 1020) {
+      const shell = container.closest(".mnc-shell");
+      if (shell) {
+        const top = shell.getBoundingClientRect().top + window.scrollY - 82;
+        if (window.scrollY > top + 24) {
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }
+      }
+    }
 
     if (typeof onChange === "function") onChange(currentTab);
   }
