@@ -778,10 +778,14 @@
     let startTime = performance.now();
     let state = readState();
 
-    function resize() {
+    function resize(force = false) {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = Math.max(1, document.documentElement.clientWidth || window.innerWidth);
-      height = Math.max(1, document.documentElement.clientHeight || window.innerHeight);
+      const nextW = Math.max(1, document.documentElement.clientWidth || window.innerWidth);
+      const nextH = Math.max(1, document.documentElement.clientHeight || window.innerHeight);
+      // Avoid clearing the canvas on mobile scroll when only the browser address bar shifts height
+      if (!force && width === nextW && Math.abs(nextH - height) < 120) return;
+      width = nextW;
+      height = nextH;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -824,14 +828,23 @@
       startOrDraw();
     }
 
-    resize();
+    resize(true);
     render(performance.now());
     startOrDraw();
 
+    let resizeRaf = null;
     window.addEventListener("resize", () => {
-      resize();
-      render(performance.now());
-    });
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        const prevW = canvas.width;
+        const prevH = canvas.height;
+        resize(false);
+        if (canvas.width !== prevW || canvas.height !== prevH) {
+          render(performance.now());
+        }
+      });
+    }, { passive: true });
     document.addEventListener("bodhyanam:themechange", syncState);
     window.addEventListener("bodhyanam:themechange", syncState);
     document.addEventListener("visibilitychange", () => {
