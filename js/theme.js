@@ -280,15 +280,33 @@ function ensurePopover() {
 
 function positionPopover(anchorBtn) {
   if (!popoverEl || !anchorBtn || typeof window === "undefined") return;
-  const rect = anchorBtn.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
   const margin = 12;
-  const top = Math.min(window.innerHeight - 16, Math.round(rect.bottom + 10));
-  const right = Math.max(margin, Math.round(window.innerWidth - rect.right));
+  const rect = anchorBtn.getBoundingClientRect();
+
+  const popRect = popoverEl.getBoundingClientRect();
+  const popW = Math.min(popRect.width || 304, vw - margin * 2);
+  const popH = popRect.height || 240;
+
+  let left;
+  if (vw <= 540) {
+    left = Math.round((vw - popW) / 2);
+  } else {
+    left = Math.round(rect.right - popW);
+    left = Math.max(margin, Math.min(left, vw - margin - popW));
+  }
+
+  let top = Math.round(rect.bottom + 10);
+  if (top + popH > vh - margin) {
+    const above = Math.round(rect.top - popH - 10);
+    top = above >= margin ? above : Math.max(margin, vh - margin - popH);
+  }
 
   popoverEl.style.position = "fixed";
+  popoverEl.style.left = `${left}px`;
+  popoverEl.style.right = "auto";
   popoverEl.style.top = `${top}px`;
-  popoverEl.style.right = `${right}px`;
-  popoverEl.style.left = "auto";
 }
 
 function closePopover() {

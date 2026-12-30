@@ -514,18 +514,32 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
           <div class="mobile-drawer-actions">
             ${
               effectiveProfile
-                ? `
-                  <div style="flex:1;min-width:0;line-height:1.25;">
-                    <div class="font-bold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(effectiveProfile.name)}</div>
-                    <div class="text-xs text-muted" style="text-transform:uppercase;">${escapeHtml(effectiveProfile.role)}${
-                      effectiveProfile.role === "student"
-                        ? ` &middot; ${effectiveProfile.currentStreak || 0}d Streak`
-                        : ""
-                    }</div>
-                  </div>
-                  ${themeToggleHtml()}
-                  <button id="pp-mobile-logout-btn" type="button" class="btn btn-outline btn-sm">Sign Out</button>
-                `
+                ? (() => {
+                    const roleLabel =
+                      effectiveProfile.role === "admin"
+                        ? "Administrator"
+                        : effectiveProfile.role === "coach"
+                        ? "Coach"
+                        : "Student";
+                    const initials = String(effectiveProfile.name || "D")
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0] || "")
+                      .join("")
+                      .toUpperCase() || "DP";
+                    return `
+                      <div style="display:flex;align-items:center;gap:0.65rem;flex:1;min-width:0;">
+                        <div style="width:34px;height:34px;border-radius:9999px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--border-strong);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:0.78rem;flex-shrink:0;">${escapeHtml(initials)}</div>
+                        <div style="min-width:0;line-height:1.3;">
+                          <div class="font-bold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(effectiveProfile.name)}</div>
+                          <div class="text-xs text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${roleLabel}</div>
+                        </div>
+                      </div>
+                      ${themeToggleHtml()}
+                      <button id="pp-mobile-logout-btn" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+                    `;
+                  })()
                 : `
                   <a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a>
                   <a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Begin</a>

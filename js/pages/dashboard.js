@@ -49,6 +49,17 @@ function initMoodCheckIn() {
   const todayKey = `bodhyanam_mood_${new Date().toISOString().slice(0, 10)}`;
   const saved = localStorage.getItem(todayKey) || "";
   const noteEl = document.getElementById("mood-note");
+  const barEl = document.querySelector(".mnc-hero-mood-glass");
+  if (!barEl) return;
+
+  // Already checked in today -> keep the banner clean & compact until tomorrow
+  if (saved) {
+    barEl.classList.add("hidden");
+    return;
+  }
+
+  let dismissTimer = null;
+
   const applyMood = (m) => {
     document.querySelectorAll(".mood-pill").forEach((b) => {
       b.classList.toggle("active", b.dataset.mood === m);
@@ -57,13 +68,19 @@ function initMoodCheckIn() {
       noteEl.textContent = MOOD_NOTES[m];
     }
   };
-  if (saved) applyMood(saved);
+
   document.querySelectorAll(".mood-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       const m = btn.dataset.mood;
       localStorage.setItem(todayKey, m);
       applyMood(m);
       playNotificationChime(false);
+
+      if (dismissTimer) clearTimeout(dismissTimer);
+      dismissTimer = setTimeout(() => {
+        barEl.classList.add("is-dismissing");
+        setTimeout(() => barEl.classList.add("hidden"), 440);
+      }, 3200);
     });
   });
 }
@@ -428,10 +445,10 @@ function buildClassCardsHtml(list, emptyTitle, emptySub) {
           attendedToday ? "Rejoin Google Meet" : "Join Google Meet Now"
         }</button>`;
       } else if (state === "LOCKED" && occ) {
-        actionHtml = `<button disabled class="btn btn-locked" style="flex:1;min-width:190px;">${icons.lock(14)} Unlocks in <span data-countdown-ts="${occ.unlockAt.getTime()}" data-end-ts="${occ.end.getTime()}">${formatCountdown(
+        actionHtml = `<button disabled class="btn btn-locked" style="flex:1;min-width:175px;">${icons.lock(14)} <span>Unlocks in <strong data-countdown-ts="${occ.unlockAt.getTime()}" data-end-ts="${occ.end.getTime()}">${formatCountdown(
           occ.unlockAt,
           now
-        )}</span> (${settings.joinUnlockMinutes}m before start)</button>`;
+        )}</strong></span></button>`;
       } else {
         actionHtml = `<a href="leaderboard.html?series=${encodeURIComponent(cls.id)}" class="btn btn-amber" style="flex:1;">View Final Results</a>`;
       }
