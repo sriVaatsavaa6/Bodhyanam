@@ -382,8 +382,12 @@ document.getElementById("admin-classes-list").addEventListener("click", async (e
 let subscribed = false;
 watchAuth(async ({ profile, loading }) => {
   if (loading) return;
-  if (!profile || profile.role !== "admin") {
-    window.location.href = "staff-login.html?role=admin";
+  if (!profile) {
+    window.location.replace("login.html");
+    return;
+  }
+  if (profile.role !== "admin") {
+    window.location.replace(profile.role === "coach" ? "coach.html" : "dashboard.html");
     return;
   }
   currentProfile = profile;

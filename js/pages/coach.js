@@ -519,8 +519,12 @@ if (coachProfileForm) {
 let unsubClasses = null;
 watchAuth(({ profile, loading }) => {
   if (loading) return;
-  if (!profile || (profile.role !== "coach" && profile.role !== "admin")) {
-    window.location.href = "staff-login.html?role=coach";
+  if (!profile) {
+    window.location.replace("login.html");
+    return;
+  }
+  if (profile.role !== "coach" && profile.role !== "admin") {
+    window.location.replace("dashboard.html");
     return;
   }
   currentProfile = profile;

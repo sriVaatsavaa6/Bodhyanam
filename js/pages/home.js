@@ -3,7 +3,13 @@ import {
   onSnapshot,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import { db } from "../firebase-config.js";
-import { escapeHtml, getCachedProfile, signInWithGoogleStudent, watchAuth } from "../auth.js";
+import {
+  escapeHtml,
+  getCachedProfile,
+  getDashboardRouteForRole,
+  signInUniversalGoogle,
+  watchAuth,
+} from "../auth.js";
 import {
   describeSchedule,
   formatCountdown,
@@ -65,15 +71,11 @@ async function handlePrimaryAction(triggerBtn) {
 
   if (triggerBtn) triggerBtn.disabled = true;
   try {
-    const res = await signInWithGoogleStudent();
+    const res = await signInUniversalGoogle();
     if (res.needsOnboarding) {
       window.location.href = "register.html";
-    } else if (res.profile?.role === "admin") {
-      window.location.href = "admin.html";
-    } else if (res.profile?.role === "coach") {
-      window.location.href = "coach.html";
     } else {
-      window.location.href = "dashboard.html";
+      window.location.href = getDashboardRouteForRole(res.profile?.role);
     }
   } catch (err) {
     errBox.textContent = err?.message || "Google Sign-In failed. Please try again.";
@@ -82,10 +84,12 @@ async function handlePrimaryAction(triggerBtn) {
   }
 }
 
-navPrimaryBtn.addEventListener("click", () => handlePrimaryAction(navPrimaryBtn));
-if (mobilePrimaryBtn) {
-  mobilePrimaryBtn.addEventListener("click", () => handlePrimaryAction(mobilePrimaryBtn));
-}
+// Navbar primary button goes directly to login.html when signed out, or to user's dashboard when signed in
+const setNavHref = (href) => {
+  if (navPrimaryBtn) navPrimaryBtn.setAttribute("href", href);
+  if (mobilePrimaryBtn) mobilePrimaryBtn.setAttribute("href", href);
+};
+
 heroBtn.addEventListener("click", () => handlePrimaryAction(heroBtn));
 ctaBtn.addEventListener("click", () => handlePrimaryAction(ctaBtn));
 
@@ -108,6 +112,7 @@ watchAuth(({ user, profile }) => {
         : "Open Dashboard";
     navPrimaryBtn.textContent = navBtnLabel;
     if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = navBtnLabel;
+    setNavHref(getDashboardRouteForRole(profile.role));
     heroLabel.innerHTML =
       profile.role === "admin"
         ? "Open Admin Console &rarr;"
@@ -159,8 +164,9 @@ watchAuth(({ user, profile }) => {
       }
     }
   } else {
-    navPrimaryBtn.textContent = "Join Live Event";
-    if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = "Join Live Event";
+    navPrimaryBtn.textContent = "Sign In";
+    if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = "Sign In";
+    setNavHref("login.html");
     heroLabel.innerHTML = "Continue with Google";
     if (ctaTitle) ctaTitle.textContent = "Ready to start your streak today?";
     if (ctaSub) {

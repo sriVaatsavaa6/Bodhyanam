@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Sign In | Divine Peace</title>
+  <title>Sign In | Divine Peace</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/divine-peace-logo.png" />
   <script>(function(){try{var h=new Date().getHours();var autoDp=h>=5&&h<=11?"morning":h>=12&&h<=16?"afternoon":h>=17&&h<=20?"evening":"night";var dpMode=localStorage.getItem("bodhyanam_daypart_mode")||"auto";var dp=(dpMode==="morning"||dpMode==="afternoon"||dpMode==="evening"||dpMode==="night")?dpMode:autoDp;var tMode=localStorage.getItem("bodhyanam_theme_mode")||"auto";var t=(tMode==="light"||tMode==="dark")?tMode:(dp==="morning"||dp==="afternoon"?"light":"dark");var d=document.documentElement;d.setAttribute("data-theme",t);d.setAttribute("data-daypart",dp);}catch(e){}})();</script>
@@ -16,7 +16,7 @@
   <main class="main-content auth-split-main">
     <div class="container flex justify-center">
       <div class="auth-split-card">
-        <!-- Left: Bespoke Student Meditation Photograph -->
+        <!-- Left: Serene Sanctuary Artwork -->
         <div class="auth-visual-pane">
           <img
             src="assets/login-student.jpg"
@@ -25,21 +25,21 @@
           />
           <div class="auth-visual-scrim"></div>
           <div class="auth-visual-top">
-            <span class="auth-visual-badge">Student Portal</span>
+            <span class="auth-visual-badge">Divine Peace</span>
           </div>
           <div class="auth-visual-copy">
-            <h2>Begin every morning with calm clarity.</h2>
-            <p>Join live Google Meet meditation sessions, build your daily streak, and earn milestone XP.</p>
+            <h2>Begin every day with calm clarity.</h2>
+            <p>Step into your daily sanctuary for live guided meditation, mindful consistency, and stillness.</p>
           </div>
         </div>
 
-        <!-- Right: Clean MNC Sign-In Surface -->
+        <!-- Right: Universal Google-Only Sign-In Surface -->
         <div class="auth-form-pane">
           <div class="auth-form-inner">
-            <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.08em;">Divine Peace Student</div>
-            <h1 style="margin:0.4rem 0 0;font-size:1.9rem;">Sign in to your account</h1>
+            <div class="text-xs font-bold text-muted" style="text-transform:uppercase;letter-spacing:0.08em;">Welcome</div>
+            <h1 style="margin:0.4rem 0 0;font-size:1.9rem;">Sign in to Divine Peace</h1>
             <p class="text-sm text-muted mt-1">
-              Use your Google account to access today&rsquo;s sessions and track your streak.
+              Continue with your Google account to access your sanctuary.
             </p>
 
             <div id="login-error" class="alert alert-error hidden mt-3"></div>
@@ -55,12 +55,12 @@
             </button>
 
             <p class="text-xs text-muted mt-3">
-              New students complete their USN &amp; mobile once and receive <strong>+100 Welcome XP</strong>.
+              Your account is recognized automatically once you sign in.
             </p>
 
             <div class="auth-meta-footer">
-              <span>Coach or Administrator?</span>
-              <a href="staff-login.html">Staff Portal &rarr;</a>
+              <span>New to Divine Peace?</span>
+              <a href="register.html">Create an account &rarr;</a>
             </div>
           </div>
         </div>

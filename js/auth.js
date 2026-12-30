@@ -1,7 +1,6 @@
 import {
   onAuthStateChanged,
   signInWithPopup,
-  signInWithEmailAndPassword,
   GoogleAuthProvider,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -183,11 +182,89 @@ export function watchAuth(callback) {
   };
 }
 
+export function getDashboardRouteForRole(role) {
+  if (role === "admin") return "admin.html";
+  if (role === "coach") return "coach.html";
+  return "dashboard.html";
+}
+
+async function resolveUniversalUserProfile(user) {
+  const emailLower = getUserEmail(user);
+  let authorizedRole = null;
+
+  if (emailLower) {
+    try {
+      const roleSnap = await getDoc(doc(db, "authorized_roles", emailLower));
+      if (roleSnap.exists()) {
+        const r = String(roleSnap.data().role || "").trim().toLowerCase();
+        if (r === "admin" || r === "coach") {
+          authorizedRole = r;
+          roleLookupCache.set(emailLower, r);
+        }
+      }
+    } catch {
+      // Non-fatal: continue with users/{uid} lookup if role doc cannot be read
+    }
+  }
+
+  const userRef = doc(db, "users", user.uid);
+  const existingProfile = await fetchServerUserProfile(user.uid);
+
+  if (authorizedRole) {
+    if (existingProfile?.status === "suspended") {
+      await signOut(auth);
+      throw new Error("Your account is currently suspended. Please contact support.");
+    }
+    const staffProfile = existingProfile
+      ? { ...existingProfile, uid: user.uid, email: emailLower, role: authorizedRole }
+      : {
+          uid: user.uid,
+          email: emailLower,
+          name:
+            user.displayName ||
+            (authorizedRole === "admin" ? "Platform Admin" : "Meditation Coach"),
+          usn: authorizedRole === "admin" ? "ADMIN" : "COACH",
+          mobile: "",
+          role: authorizedRole,
+          xp: 0,
+          currentStreak: 0,
+          longestStreak: 0,
+          totalSessionsAttended: 0,
+          badges: [],
+          status: "active",
+          createdAt: new Date().toISOString(),
+        };
+
+    if (!existingProfile || existingProfile.role !== authorizedRole) {
+      await setDoc(
+        userRef,
+        existingProfile ? { role: authorizedRole } : staffProfile,
+        existingProfile ? { merge: true } : undefined
+      );
+      await waitForPendingWrites(db);
+    }
+
+    setCachedProfile(staffProfile);
+    return { needsOnboarding: false, user, profile: staffProfile };
+  }
+
+  if (existingProfile) {
+    if (existingProfile.status === "suspended") {
+      await signOut(auth);
+      throw new Error("Your account is currently suspended. Please contact support.");
+    }
+    setCachedProfile(existingProfile);
+    return { needsOnboarding: false, user, profile: existingProfile };
+  }
+
+  return { needsOnboarding: true, user, profile: null };
+}
+
 /**
  * IMPORTANT: Call signInWithPopup synchronously with ZERO awaits before it,
  * preserving the browser's user-gesture activation so popups are never blocked.
  */
-export async function signInWithGoogleStudent() {
+export async function signInUniversalGoogle() {
   if (!auth || !db) {
     throw new Error("Firebase is not configured. Check environment variables.");
   }
@@ -209,17 +286,11 @@ export async function signInWithGoogleStudent() {
     throw err;
   }
 
-  const profileData = await fetchServerUserProfile(cred.user.uid);
-  if (profileData) {
-    if (profileData.status === "suspended") {
-      await signOut(auth);
-      throw new Error("Your account has been suspended by an administrator.");
-    }
-    setCachedProfile(profileData);
-    return { needsOnboarding: false, user: cred.user, profile: profileData };
-  }
-  return { needsOnboarding: true, user: cred.user, profile: null };
+  return resolveUniversalUserProfile(cred.user);
 }
+
+// Backwards-compatible alias for existing callers
+export const signInWithGoogleStudent = signInUniversalGoogle;
 
 export async function completeGoogleStudentOnboarding({ name, usn, mobile }) {
   if (!auth || !db) {
@@ -279,65 +350,15 @@ export async function completeGoogleStudentOnboarding({ name, usn, mobile }) {
   return newProfile;
 }
 
-async function verifyAuthorizedStaffRole(user, requiredRole) {
-  const emailLower = getUserEmail(user);
-  const roleSnap = await getDoc(doc(db, "authorized_roles", emailLower));
-
-  if (!roleSnap.exists()) {
-    await signOut(auth);
-    throw new Error(
-      `Access denied. "${emailLower}" is not registered in the database as an authorized ${requiredRole}.`
-    );
-  }
-
-  const authorizedRole = String(roleSnap.data().role || "").trim().toLowerCase();
+export async function loginWithGoogleRoleGate(requiredRole) {
+  const res = await signInUniversalGoogle();
+  const role = res.profile?.role;
   const isAllowed =
-    requiredRole === "admin"
-      ? authorizedRole === "admin"
-      : authorizedRole === "coach" || authorizedRole === "admin";
-
+    requiredRole === "admin" ? role === "admin" : role === "coach" || role === "admin";
   if (!isAllowed) {
     await signOut(auth);
-    throw new Error(
-      `Access denied. This portal requires ${requiredRole} authorization in the database.`
-    );
+    throw new Error("Unable to sign in with this account.");
   }
-
-  const userRef = doc(db, "users", user.uid);
-  const userSnap = await getDoc(userRef);
-  if (!userSnap.exists()) {
-    await setDoc(userRef, {
-      uid: user.uid,
-      email: emailLower,
-      name:
-        user.displayName ||
-        (authorizedRole === "admin" ? "Platform Admin" : "Meditation Coach"),
-      usn: authorizedRole === "admin" ? "ADMIN" : "COACH",
-      mobile: "",
-      role: authorizedRole,
-      xp: 0,
-      currentStreak: 0,
-      longestStreak: 0,
-      totalSessionsAttended: 0,
-      badges: [],
-      status: "active",
-      createdAt: new Date().toISOString(),
-    });
-    await waitForPendingWrites(db);
-  } else if (userSnap.data().role !== authorizedRole) {
-    await setDoc(userRef, { role: authorizedRole }, { merge: true });
-    await waitForPendingWrites(db);
-  }
-}
-
-export async function loginWithGoogleRoleGate(requiredRole) {
-  const cred = await signInWithPopup(auth, createGoogleProvider());
-  await verifyAuthorizedStaffRole(cred.user, requiredRole);
-}
-
-export async function loginWithEmailRoleGate(email, password, requiredRole) {
-  const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-  await verifyAuthorizedStaffRole(cred.user, requiredRole);
 }
 
 export async function updateOwnProfile({ name, mobile }) {
@@ -484,8 +505,7 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
     : `
       ${extraRightHtml}
       ${themeToggleHtml()}
-      <a href="login.html" class="btn btn-outline btn-sm">Sign In</a>
-      <a href="register.html" class="btn btn-primary btn-sm">Begin</a>
+      ${isAuthPage ? "" : `<a href="login.html" class="btn btn-outline btn-sm">Sign In</a><a href="register.html" class="btn btn-primary btn-sm">Begin</a>`}
     `;
 
   el.innerHTML = `
@@ -509,7 +529,6 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
         <div id="pp-mobile-drawer" class="mobile-drawer hidden">
           <div class="mobile-drawer-links">
             ${links.join("")}
-            ${!effectiveProfile ? `<a href="staff-login.html" class="nav-link">Coach / Admin</a>` : ""}
           </div>
           <div class="mobile-drawer-actions">
             ${
@@ -541,8 +560,7 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
                     `;
                   })()
                 : `
-                  <a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a>
-                  <a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Begin</a>
+                  ${isAuthPage ? "" : `<a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a><a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Begin</a>`}
                   ${themeToggleHtml()}
                 `
             }

@@ -212,21 +212,30 @@ function startNatureCanvas(canvas, theme) {
 }
 
 function launchPortal({ force = false } = {}) {
+  window.__dpPortalReady = true;
+
   const reducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reducedMotion && !force) return;
+  const prerendered = document.getElementById("bodhyanam-portal-overlay");
+
+  if (reducedMotion && !force) {
+    document.documentElement.classList.remove("portal-pending");
+    if (prerendered) prerendered.remove();
+    return;
+  }
 
   if (!force) {
     try {
-      if (sessionStorage.getItem(SESSION_KEY) === "1") return;
+      if (sessionStorage.getItem(SESSION_KEY) === "1") {
+        document.documentElement.classList.remove("portal-pending");
+        if (prerendered) prerendered.remove();
+        return;
+      }
       sessionStorage.setItem(SESSION_KEY, "1");
     } catch {
       // ignore storage restrictions
     }
   }
-
-  const existing = document.getElementById("bodhyanam-portal-overlay");
-  if (existing) existing.remove();
 
   const dp = document.documentElement.getAttribute("data-daypart") || "morning";
   const theme = DAYPART_THEMES[dp] || DAYPART_THEMES.morning;
@@ -234,100 +243,95 @@ function launchPortal({ force = false } = {}) {
   const mainEl = document.querySelector("main.main-content");
   if (mainEl) mainEl.classList.add("portal-world-waiting");
 
-  const overlay = document.createElement("div");
-  overlay.id = "bodhyanam-portal-overlay";
-  overlay.className = "portal-entry-overlay";
-  overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-label", "Entering Divine Peace Nature Meditation Sanctuary");
+  let overlay = prerendered;
+  if (overlay && !force) {
+    // Hydrate the already first-painted overlay in place (zero flash / zero DOM blink)
+    overlay.classList.remove("portal-prerender", "is-opening");
+    const ey = overlay.querySelector("#portal-eyebrow");
+    const hl = overlay.querySelector("#portal-headline");
+    if (ey) ey.textContent = theme.cue;
+    if (hl) hl.textContent = theme.headline1;
+  } else {
+    if (overlay) overlay.remove();
+    overlay = document.createElement("div");
+    overlay.id = "bodhyanam-portal-overlay";
+    overlay.className = "portal-entry-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Entering Divine Peace Nature Meditation Sanctuary");
 
-  overlay.innerHTML = `
-    <canvas id="portal-nature-canvas" class="portal-nature-canvas" aria-hidden="true"></canvas>
+    overlay.innerHTML = `
+      <canvas id="portal-nature-canvas" class="portal-nature-canvas" aria-hidden="true"></canvas>
 
-    <!-- Distant Misty Mountain Ridge -->
-    <svg class="portal-mountains" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0,256 C180,190 320,120 500,170 C680,220 820,90 1040,145 C1220,190 1340,130 1440,165 L1440,320 L0,320 Z" fill="currentColor" opacity="0.24"/>
-      <path d="M0,280 C220,210 420,250 660,185 C880,125 1120,235 1440,190 L1440,320 L0,320 Z" fill="currentColor" opacity="0.4"/>
-    </svg>
-
-    <!-- Left Parting Pine Forest & Swaying Hanging Willow Branches -->
-    <div class="portal-forest-curtain portal-forest-left" aria-hidden="true">
-      <svg class="portal-trees-svg" viewBox="0 0 420 640" preserveAspectRatio="xMinYMax slice">
-        <!-- Back Soft Pine -->
-        <g opacity="0.45" fill="currentColor">
-          <polygon points="245,165 170,340 205,340 150,475 190,475 135,640 355,640 300,475 338,475 285,340 320,340"/>
-        </g>
-        <!-- Mid Tall Pine -->
-        <g opacity="0.72" fill="currentColor">
-          <polygon points="140,85 55,260 95,260 35,415 80,415 15,640 265,640 200,415 245,415 185,260 225,260"/>
-        </g>
-        <!-- Foreground Hero Pine -->
-        <g opacity="0.94" fill="currentColor">
-          <polygon points="45,40 -40,235 5,235 -60,410 -10,410 -80,640 175,640 105,410 150,410 85,235 130,235"/>
-        </g>
+      <!-- Distant Misty Mountain Ridge -->
+      <svg class="portal-mountains" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,256 C180,190 320,120 500,170 C680,220 820,90 1040,145 C1220,190 1340,130 1440,165 L1440,320 L0,320 Z" fill="currentColor" opacity="0.24"/>
+        <path d="M0,280 C220,210 420,250 660,185 C880,125 1120,235 1440,190 L1440,320 L0,320 Z" fill="currentColor" opacity="0.4"/>
       </svg>
-      <!-- Gentle Swaying Upper Botanical Branch -->
-      <svg class="portal-branch-svg portal-branch-left" viewBox="0 0 360 240" fill="none">
-        <path d="M-10,18 C75,45 155,70 250,132" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
-        <path d="M68,42 C72,90 64,132 52,175" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-        <path d="M132,66 C142,112 136,158 122,202" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-        <path d="M192,98 C206,136 205,172 195,205" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.48"/>
-        <ellipse cx="52" cy="112" rx="14" ry="5" transform="rotate(-32 52 112)" fill="currentColor" opacity="0.72"/>
-        <ellipse cx="75" cy="138" rx="15" ry="5" transform="rotate(28 75 138)" fill="currentColor" opacity="0.68"/>
-        <ellipse cx="122" cy="128" rx="16" ry="5.5" transform="rotate(-28 122 128)" fill="currentColor" opacity="0.74"/>
-        <ellipse cx="146" cy="162" rx="15" ry="5" transform="rotate(25 146 162)" fill="currentColor" opacity="0.66"/>
-        <ellipse cx="196" cy="154" rx="14" ry="4.5" transform="rotate(-24 196 154)" fill="currentColor" opacity="0.62"/>
-        <ellipse cx="236" cy="128" rx="16" ry="5" transform="rotate(18 236 128)" fill="currentColor" opacity="0.68"/>
-      </svg>
-    </div>
 
-    <!-- Right Parting Pine Forest & Swaying Hanging Willow Branches -->
-    <div class="portal-forest-curtain portal-forest-right" aria-hidden="true">
-      <svg class="portal-trees-svg" viewBox="0 0 420 640" preserveAspectRatio="xMaxYMax slice">
-        <g opacity="0.45" fill="currentColor">
-          <polygon points="175,170 100,340 135,340 80,475 120,475 65,640 285,640 230,475 268,475 215,340 250,340"/>
-        </g>
-        <g opacity="0.72" fill="currentColor">
-          <polygon points="280,90 195,260 235,260 175,415 220,415 155,640 405,640 340,415 385,415 325,260 365,260"/>
-        </g>
-        <g opacity="0.94" fill="currentColor">
-          <polygon points="375,35 290,235 335,235 270,410 315,410 245,640 500,640 430,410 480,410 415,235 460,235"/>
-        </g>
-      </svg>
-      <svg class="portal-branch-svg portal-branch-right" viewBox="0 0 360 240" fill="none">
-        <path d="M370,18 C285,45 205,70 110,132" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
-        <path d="M292,42 C288,90 296,132 308,175" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-        <path d="M228,66 C218,112 224,158 238,202" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
-        <path d="M168,98 C154,136 155,172 165,205" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.48"/>
-        <ellipse cx="308" cy="112" rx="14" ry="5" transform="rotate(32 308 112)" fill="currentColor" opacity="0.72"/>
-        <ellipse cx="285" cy="138" rx="15" ry="5" transform="rotate(-28 285 138)" fill="currentColor" opacity="0.68"/>
-        <ellipse cx="238" cy="128" rx="16" ry="5.5" transform="rotate(28 238 128)" fill="currentColor" opacity="0.74"/>
-        <ellipse cx="214" cy="162" rx="15" ry="5" transform="rotate(-25 214 162)" fill="currentColor" opacity="0.66"/>
-        <ellipse cx="164" cy="154" rx="14" ry="4.5" transform="rotate(24 164 154)" fill="currentColor" opacity="0.62"/>
-        <ellipse cx="124" cy="128" rx="16" ry="5" transform="rotate(-18 124 128)" fill="currentColor" opacity="0.68"/>
-      </svg>
-    </div>
-
-    <!-- Center Sanctuary Clearing Emblem & Breath Cue -->
-    <div class="portal-stage">
-      <div class="portal-ripple portal-ripple-1" aria-hidden="true"></div>
-      <div class="portal-ripple portal-ripple-2" aria-hidden="true"></div>
-      <div class="portal-ripple portal-ripple-3" aria-hidden="true"></div>
-
-      <div class="portal-emblem" aria-hidden="true" style="padding:0;overflow:hidden;">
-        <img src="assets/divine-peace-logo.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />
+      <!-- Left Parting Pine Forest & Swaying Hanging Willow Branches -->
+      <div class="portal-forest-curtain portal-forest-left" aria-hidden="true">
+        <svg class="portal-trees-svg" viewBox="0 0 420 640" preserveAspectRatio="xMinYMax slice">
+          <g opacity="0.45" fill="currentColor"><polygon points="245,165 170,340 205,340 150,475 190,475 135,640 355,640 300,475 338,475 285,340 320,340"/></g>
+          <g opacity="0.72" fill="currentColor"><polygon points="140,85 55,260 95,260 35,415 80,415 15,640 265,640 200,415 245,415 185,260 225,260"/></g>
+          <g opacity="0.94" fill="currentColor"><polygon points="45,40 -40,235 5,235 -60,410 -10,410 -80,640 175,640 105,410 150,410 85,235 130,235"/></g>
+        </svg>
+        <svg class="portal-branch-svg portal-branch-left" viewBox="0 0 360 240" fill="none">
+          <path d="M-10,18 C75,45 155,70 250,132" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+          <path d="M68,42 C72,90 64,132 52,175" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+          <path d="M132,66 C142,112 136,158 122,202" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+          <path d="M192,98 C206,136 205,172 195,205" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.48"/>
+          <ellipse cx="52" cy="112" rx="14" ry="5" transform="rotate(-32 52 112)" fill="currentColor" opacity="0.72"/>
+          <ellipse cx="75" cy="138" rx="15" ry="5" transform="rotate(28 75 138)" fill="currentColor" opacity="0.68"/>
+          <ellipse cx="122" cy="128" rx="16" ry="5.5" transform="rotate(-28 122 128)" fill="currentColor" opacity="0.74"/>
+          <ellipse cx="146" cy="162" rx="15" ry="5" transform="rotate(25 146 162)" fill="currentColor" opacity="0.66"/>
+          <ellipse cx="196" cy="154" rx="14" ry="4.5" transform="rotate(-24 196 154)" fill="currentColor" opacity="0.62"/>
+          <ellipse cx="236" cy="128" rx="16" ry="5" transform="rotate(18 236 128)" fill="currentColor" opacity="0.68"/>
+        </svg>
       </div>
 
-      <div class="portal-eyebrow">${theme.cue}</div>
-      <div id="portal-headline" class="portal-headline">${theme.headline1}</div>
-      <div class="portal-sub">Step through the pines into stillness</div>
+      <!-- Right Parting Pine Forest & Swaying Hanging Willow Branches -->
+      <div class="portal-forest-curtain portal-forest-right" aria-hidden="true">
+        <svg class="portal-trees-svg" viewBox="0 0 420 640" preserveAspectRatio="xMaxYMax slice">
+          <g opacity="0.45" fill="currentColor"><polygon points="175,170 100,340 135,340 80,475 120,475 65,640 285,640 230,475 268,475 215,340 250,340"/></g>
+          <g opacity="0.72" fill="currentColor"><polygon points="280,90 195,260 235,260 175,415 220,415 155,640 405,640 340,415 385,415 325,260 365,260"/></g>
+          <g opacity="0.94" fill="currentColor"><polygon points="375,35 290,235 335,235 270,410 315,410 245,640 500,640 430,410 480,410 415,235 460,235"/></g>
+        </svg>
+        <svg class="portal-branch-svg portal-branch-right" viewBox="0 0 360 240" fill="none">
+          <path d="M370,18 C285,45 205,70 110,132" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+          <path d="M292,42 C288,90 296,132 308,175" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+          <path d="M228,66 C218,112 224,158 238,202" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+          <path d="M168,98 C154,136 155,172 165,205" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.48"/>
+          <ellipse cx="308" cy="112" rx="14" ry="5" transform="rotate(32 308 112)" fill="currentColor" opacity="0.72"/>
+          <ellipse cx="285" cy="138" rx="15" ry="5" transform="rotate(-28 285 138)" fill="currentColor" opacity="0.68"/>
+          <ellipse cx="238" cy="128" rx="16" ry="5.5" transform="rotate(28 238 128)" fill="currentColor" opacity="0.74"/>
+          <ellipse cx="214" cy="162" rx="15" ry="5" transform="rotate(-25 214 162)" fill="currentColor" opacity="0.66"/>
+          <ellipse cx="164" cy="154" rx="14" ry="4.5" transform="rotate(24 164 154)" fill="currentColor" opacity="0.62"/>
+          <ellipse cx="124" cy="128" rx="16" ry="5" transform="rotate(-18 124 128)" fill="currentColor" opacity="0.68"/>
+        </svg>
+      </div>
 
-      <button id="portal-enter-btn" type="button" class="portal-enter-btn">
-        Enter Sanctuary &rarr;
-      </button>
-    </div>
-  `;
+      <!-- Center Sanctuary Clearing Emblem & Breath Cue -->
+      <div class="portal-stage">
+        <div class="portal-ripple portal-ripple-1" aria-hidden="true"></div>
+        <div class="portal-ripple portal-ripple-2" aria-hidden="true"></div>
+        <div class="portal-ripple portal-ripple-3" aria-hidden="true"></div>
 
-  document.body.appendChild(overlay);
+        <div class="portal-emblem" aria-hidden="true" style="padding:0;overflow:hidden;">
+          <img src="assets/divine-peace-logo.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />
+        </div>
+
+        <div id="portal-eyebrow" class="portal-eyebrow">${theme.cue}</div>
+        <div id="portal-headline" class="portal-headline">${theme.headline1}</div>
+        <div class="portal-sub">Step through the pines into stillness</div>
+
+        <button id="portal-enter-btn" type="button" class="portal-enter-btn">
+          Enter Sanctuary &rarr;
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+  }
 
   const natureCanvas = document.getElementById("portal-nature-canvas");
   const stopNature = natureCanvas ? startNatureCanvas(natureCanvas, theme) : () => {};
@@ -350,6 +354,7 @@ function launchPortal({ force = false } = {}) {
       }
     }
 
+    document.documentElement.classList.remove("portal-pending");
     overlay.classList.add("is-opening");
     if (mainEl) {
       mainEl.classList.remove("portal-world-waiting");

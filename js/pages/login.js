@@ -1,15 +1,17 @@
-import { renderNavbar, signInWithGoogleStudent, watchAuth } from "../auth.js";
+import {
+  getDashboardRouteForRole,
+  renderNavbar,
+  signInUniversalGoogle,
+  watchAuth,
+} from "../auth.js";
 
 renderNavbar("navbar-root", null, "login");
 watchAuth(({ user, profile, loading }) => {
   if (loading) return;
   renderNavbar("navbar-root", profile, "login");
   if (profile) {
-    if (profile.role === "admin") window.location.href = "admin.html";
-    else if (profile.role === "coach") window.location.href = "coach.html";
-    else window.location.href = "dashboard.html";
+    window.location.href = getDashboardRouteForRole(profile.role);
   } else if (user) {
-    // Signed in with Google, needs USN & Mobile onboarding
     window.location.href = "register.html";
   }
 });
@@ -22,18 +24,14 @@ btn.addEventListener("click", async () => {
   btn.disabled = true;
   btn.querySelector("span").textContent = "Connecting to Google...";
   try {
-    const res = await signInWithGoogleStudent();
+    const res = await signInUniversalGoogle();
     if (res.needsOnboarding) {
       window.location.href = "register.html";
-    } else if (res.profile?.role === "admin") {
-      window.location.href = "admin.html";
-    } else if (res.profile?.role === "coach") {
-      window.location.href = "coach.html";
     } else {
-      window.location.href = "dashboard.html";
+      window.location.href = getDashboardRouteForRole(res.profile?.role);
     }
   } catch (err) {
-    errBox.textContent = err?.message || "Google Sign-In failed.";
+    errBox.textContent = err?.message || "Sign-in failed. Please try again.";
     errBox.classList.remove("hidden");
     btn.disabled = false;
     btn.querySelector("span").textContent = "Continue with Google";

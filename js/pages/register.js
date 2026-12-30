@@ -1,6 +1,7 @@
 import {
+  getDashboardRouteForRole,
   renderNavbar,
-  signInWithGoogleStudent,
+  signInUniversalGoogle,
   completeGoogleStudentOnboarding,
   getUserEmail,
   watchAuth,
@@ -57,11 +58,9 @@ googleBtn.addEventListener("click", async () => {
   googleBtn.disabled = true;
   googleBtn.querySelector("span").textContent = "Connecting to Google...";
   try {
-    const res = await signInWithGoogleStudent();
+    const res = await signInUniversalGoogle();
     if (!res.needsOnboarding) {
-      if (res.profile?.role === "admin") window.location.href = "admin.html";
-      else if (res.profile?.role === "coach") window.location.href = "coach.html";
-      else window.location.href = "dashboard.html";
+      window.location.href = getDashboardRouteForRole(res.profile?.role);
     } else if (res.user) {
       showProfileStep(res.user);
       googleBtn.disabled = false;
