@@ -6,12 +6,30 @@
   <title>Admin Console | Divine Peace</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/divine-peace-logo.png" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="https://www.gstatic.com" />
   <script>(function(){try{var h=new Date().getHours();var autoDp=h>=5&&h<=11?"morning":h>=12&&h<=16?"afternoon":h>=17&&h<=20?"evening":"night";var dpMode=localStorage.getItem("bodhyanam_daypart_mode")||"auto";var dp=(dpMode==="morning"||dpMode==="afternoon"||dpMode==="evening"||dpMode==="night")?dpMode:autoDp;var tMode=localStorage.getItem("bodhyanam_theme_mode")||"auto";var t=(tMode==="light"||tMode==="dark")?tMode:(dp==="morning"||dp==="afternoon"?"light":"dark");var d=document.documentElement;d.setAttribute("data-theme",t);d.setAttribute("data-daypart",dp);}catch(e){}})();</script>
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
 </head>
 <body>
-  <div id="navbar-root"></div>
+  <div id="navbar-root">
+    <header class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="brand">
+            <span class="brand-mark-badge">
+              <img src="assets/divine-peace-logo.png" alt="Divine Peace logo" class="brand-logo-img" />
+            </span>
+            <span>Divine Peace</span>
+          </a>
+          <div class="nav-right">
+            <button type="button" data-theme-toggle class="theme-toggle-btn" aria-label="Toggle theme"></button>
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
 
   <main class="main-content">
     <div class="container">

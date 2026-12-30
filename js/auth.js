@@ -509,7 +509,7 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
     `;
 
   el.innerHTML = `
-    <header class="navbar">
+    <header class="navbar${isAuthPage ? " navbar--minimal" : ""}">
       <div class="container">
         <div class="navbar-inner">
           <a href="index.html" class="brand">
@@ -518,54 +518,63 @@ export function renderNavbar(containerId, profile, activePage, extraRightHtml = 
             </span>
             <span>Divine Peace</span>
           </a>
-          <nav class="nav-links">${links.join("")}</nav>
+          ${isAuthPage ? "" : `<nav class="nav-links">${links.join("")}</nav>`}
           <div class="nav-right">
             ${rightSection}
-            <button id="pp-mobile-menu-btn" type="button" class="mobile-menu-btn" aria-label="Open menu">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
-            </button>
-          </div>
-        </div>
-        <div id="pp-mobile-drawer" class="mobile-drawer hidden">
-          <div class="mobile-drawer-links">
-            ${links.join("")}
-          </div>
-          <div class="mobile-drawer-actions">
             ${
-              effectiveProfile
-                ? (() => {
-                    const roleLabel =
-                      effectiveProfile.role === "admin"
-                        ? "Administrator"
-                        : effectiveProfile.role === "coach"
-                        ? "Coach"
-                        : "Student";
-                    const initials = String(effectiveProfile.name || "D")
-                      .trim()
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((p) => p[0] || "")
-                      .join("")
-                      .toUpperCase() || "DP";
-                    return `
-                      <div style="display:flex;align-items:center;gap:0.65rem;flex:1;min-width:0;">
-                        <div style="width:34px;height:34px;border-radius:9999px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--border-strong);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:0.78rem;flex-shrink:0;">${escapeHtml(initials)}</div>
-                        <div style="min-width:0;line-height:1.3;">
-                          <div class="font-bold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(effectiveProfile.name)}</div>
-                          <div class="text-xs text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${roleLabel}</div>
-                        </div>
-                      </div>
-                      ${themeToggleHtml()}
-                      <button id="pp-mobile-logout-btn" type="button" class="btn btn-outline btn-sm">Sign Out</button>
-                    `;
-                  })()
-                : `
-                  ${isAuthPage ? "" : `<a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a><a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Begin</a>`}
-                  ${themeToggleHtml()}
-                `
+              isAuthPage
+                ? ""
+                : `<button id="pp-mobile-menu-btn" type="button" class="mobile-menu-btn" aria-label="Open menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+                  </button>`
             }
           </div>
         </div>
+        ${
+          isAuthPage
+            ? ""
+            : `<div id="pp-mobile-drawer" class="mobile-drawer hidden">
+                <div class="mobile-drawer-links">
+                  ${links.join("")}
+                </div>
+                <div class="mobile-drawer-actions">
+                  ${
+                    effectiveProfile
+                      ? (() => {
+                          const roleLabel =
+                            effectiveProfile.role === "admin"
+                              ? "Administrator"
+                              : effectiveProfile.role === "coach"
+                              ? "Coach"
+                              : "Student";
+                          const initials = String(effectiveProfile.name || "D")
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((p) => p[0] || "")
+                            .join("")
+                            .toUpperCase() || "DP";
+                          return `
+                            <div style="display:flex;align-items:center;gap:0.65rem;flex:1;min-width:0;">
+                              <div style="width:34px;height:34px;border-radius:9999px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--border-strong);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:0.78rem;flex-shrink:0;">${escapeHtml(initials)}</div>
+                              <div style="min-width:0;line-height:1.3;">
+                                <div class="font-bold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(effectiveProfile.name)}</div>
+                                <div class="text-xs text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${roleLabel}</div>
+                              </div>
+                            </div>
+                            ${themeToggleHtml()}
+                            <button id="pp-mobile-logout-btn" type="button" class="btn btn-outline btn-sm">Sign Out</button>
+                          `;
+                        })()
+                      : `
+                        <a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a>
+                        <a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Begin</a>
+                        ${themeToggleHtml()}
+                      `
+                  }
+                </div>
+              </div>`
+        }
       </div>
     </header>
   `;

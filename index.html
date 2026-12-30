@@ -7,6 +7,9 @@
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/divine-peace-logo.png" />
   <link rel="preload" as="image" href="assets/divine-peace-logo.png" />
+  <link rel="preload" as="image" href="assets/hero-flagship.jpg" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="https://www.gstatic.com" />
   <script>
     (function(){try{var h=new Date().getHours();var autoDp=h>=5&&h<=11?'morning':h>=12&&h<=16?'afternoon':h>=17&&h<=20?'evening':'night';var dpMode=localStorage.getItem('bodhyanam_daypart_mode')||'auto';var dp=(dpMode==='morning'||dpMode==='afternoon'||dpMode==='evening'||dpMode==='night')?dpMode:autoDp;var tMode=localStorage.getItem('bodhyanam_theme_mode')||'auto';var t=(tMode==='light'||tMode==='dark')?tMode:(dp==='morning'||dp==='afternoon'?'light':'dark');var d=document.documentElement;d.setAttribute('data-theme',t);d.setAttribute('data-daypart',dp);var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!rm&&sessionStorage.getItem('bodhyanam_portal_entered')!=='1'){d.classList.add('portal-pending');setTimeout(function(){if(!window.__dpPortalReady)d.classList.remove('portal-pending');},3500);}}catch(e){}})();
   </script>
