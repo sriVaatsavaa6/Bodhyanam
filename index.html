@@ -89,7 +89,7 @@
   </script>
 
   <!-- Apple Translucent Floating Glass Navbar -->
-  <header class="navbar">
+  <header class="navbar navbar--minimal">
     <div class="container">
       <div class="navbar-inner">
         <a href="index.html" class="brand">
@@ -99,25 +99,7 @@
           <span>Divine Peace</span>
         </a>
 
-        <nav class="nav-links" aria-label="Primary">
-          <a href="leaderboard.html" class="nav-link hidden" data-auth-only="leaderboard">Leaderboard</a>
-        </nav>
-
         <div class="nav-right">
-          <button type="button" data-theme-toggle class="theme-toggle-btn" aria-label="Toggle theme"></button>
-          <a id="nav-primary-btn" href="login.html" class="btn btn-primary btn-sm">Sign In</a>
-          <button id="home-menu-btn" type="button" class="mobile-menu-btn" aria-label="Open menu">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="home-mobile-drawer" class="mobile-drawer hidden">
-        <div class="mobile-drawer-links">
-          <a href="leaderboard.html" class="hidden" data-auth-only="leaderboard">Leaderboard</a>
-        </div>
-        <div class="mobile-drawer-actions">
-          <a id="home-mobile-primary-btn" href="login.html" class="btn btn-primary btn-sm" style="flex:1;">Sign In</a>
           <button type="button" data-theme-toggle class="theme-toggle-btn" aria-label="Toggle theme"></button>
         </div>
       </div>
@@ -140,9 +122,9 @@
           <div id="home-error" class="alert alert-error hidden mb-3"></div>
 
           <div class="hero-ctas">
-            <button id="hero-google-btn" type="button" class="btn btn-primary btn-lg">
-              <span id="hero-google-label">Continue with Google</span>
-            </button>
+            <a id="hero-google-btn" href="login.html" class="btn btn-primary btn-lg">
+              <span id="hero-google-label">Enter the Sanctuary &rarr;</span>
+            </a>
             <a href="#upcoming-sessions" class="btn btn-outline btn-lg">
               Explore Live Events
             </a>
@@ -233,9 +215,9 @@
             <h2 id="cta-banner-title" style="margin:0;font-size:clamp(1.28rem,2.3vw,1.75rem);line-height:1.18;">Ready to start your streak today?</h2>
             <p id="cta-banner-sub" style="margin:0.35rem 0 0;opacity:0.92;font-size:0.9rem;">Sign in with Google to join live sessions and claim your +100 Welcome XP.</p>
           </div>
-          <button id="cta-google-btn" type="button" class="btn btn-cta-white">
-            <span id="cta-google-label">Continue with Google</span>
-          </button>
+          <a id="cta-google-btn" href="login.html" class="btn btn-cta-white">
+            <span id="cta-google-label">Step Into Peace &rarr;</span>
+          </a>
         </div>
       </div>
     </section>

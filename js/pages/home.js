@@ -57,32 +57,20 @@ function getPortalTarget(profile) {
   return "dashboard.html";
 }
 
-async function handlePrimaryAction(triggerBtn) {
+function handlePrimaryAction() {
   errBox.classList.add("hidden");
   const target = getPortalTarget(currentProfile);
   if (target) {
     window.location.href = target;
     return;
   }
-  if (currentUser && !currentProfile) {
-    window.location.href = "register.html";
-    return;
-  }
-
-  if (triggerBtn) triggerBtn.disabled = true;
-  try {
-    const res = await signInUniversalGoogle();
-    if (res.needsOnboarding) {
-      window.location.href = "register.html";
-    } else {
-      window.location.href = getDashboardRouteForRole(res.profile?.role);
-    }
-  } catch (err) {
-    errBox.textContent = err?.message || "Google Sign-In failed. Please try again.";
-    errBox.classList.remove("hidden");
-    if (triggerBtn) triggerBtn.disabled = false;
-  }
+  window.location.href = currentUser ? "register.html" : "login.html";
 }
+
+const setCtaHref = (href) => {
+  if (heroBtn) heroBtn.setAttribute("href", href);
+  if (ctaBtn) ctaBtn.setAttribute("href", href);
+};
 
 // Navbar primary button goes directly to login.html when signed out, or to user's dashboard when signed in
 const setNavHref = (href) => {
@@ -90,8 +78,8 @@ const setNavHref = (href) => {
   if (mobilePrimaryBtn) mobilePrimaryBtn.setAttribute("href", href);
 };
 
-heroBtn.addEventListener("click", () => handlePrimaryAction(heroBtn));
-ctaBtn.addEventListener("click", () => handlePrimaryAction(ctaBtn));
+if (heroBtn) heroBtn.addEventListener("click", (e) => { if (currentProfile) { e.preventDefault(); handlePrimaryAction(); } });
+if (ctaBtn) ctaBtn.addEventListener("click", (e) => { if (currentProfile) { e.preventDefault(); handlePrimaryAction(); } });
 
 watchAuth(({ user, profile }) => {
   currentUser = user;
@@ -110,9 +98,11 @@ watchAuth(({ user, profile }) => {
         : profile.role === "coach"
         ? "Coach Studio"
         : "Open Dashboard";
-    navPrimaryBtn.textContent = navBtnLabel;
+    if (navPrimaryBtn) navPrimaryBtn.textContent = navBtnLabel;
     if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = navBtnLabel;
-    setNavHref(getDashboardRouteForRole(profile.role));
+    const roleHref = getDashboardRouteForRole(profile.role);
+    setNavHref(roleHref);
+    setCtaHref(roleHref);
     heroLabel.innerHTML =
       profile.role === "admin"
         ? "Open Admin Console &rarr;"
@@ -164,16 +154,17 @@ watchAuth(({ user, profile }) => {
       }
     }
   } else {
-    navPrimaryBtn.textContent = "Sign In";
+    if (navPrimaryBtn) navPrimaryBtn.textContent = "Sign In";
     if (mobilePrimaryBtn) mobilePrimaryBtn.textContent = "Sign In";
     setNavHref("login.html");
-    heroLabel.innerHTML = "Continue with Google";
+    setCtaHref("login.html");
+    heroLabel.innerHTML = "Enter the Sanctuary &rarr;";
     if (ctaTitle) ctaTitle.textContent = "Ready to start your streak today?";
     if (ctaSub) {
       ctaSub.textContent =
         "Sign in with Google to join live sessions and claim your +100 Welcome XP.";
     }
-    ctaLabel.textContent = "Continue with Google";
+    ctaLabel.innerHTML = "Step Into Peace &rarr;";
     if (scheduleCta) {
       scheduleCta.setAttribute("href", "dashboard.html");
       scheduleCta.innerHTML = "Open Full Dashboard &rarr;";

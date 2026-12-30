@@ -3774,8 +3774,11 @@ html[data-daypart="night"] .portal-forest-curtain     { color: #040814; }
     font-size: 1.08rem;
   }
   .nav-links,
-  .nav-right > *:not(.mobile-menu-btn) {
+  .navbar:not(.navbar--minimal) .nav-right > *:not(.mobile-menu-btn) {
     display: none !important;
+  }
+  .navbar--minimal .theme-toggle-btn {
+    display: inline-flex !important;
   }
   .mobile-menu-btn {
     display: inline-flex !important;
